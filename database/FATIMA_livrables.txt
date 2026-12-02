@@ -1,0 +1,108 @@
+================================================================================
+LIVRABLES - MEMBRE 2 : FATIMA (Database Developer)
+Projet : Laboratory Equipment Inventory Management System
+Dépôt  : https://github.com/Houcineaberhache/lab-inventory-system.git
+Date   : 02/12/2026
+================================================================================
+
+1. CE QUE J'AI RÉALISÉ (tâche par tâche)
+--------------------------------------------------------------------------------
+
+[a] Design des tables Equipment et Users (syntaxe PostgreSQL)
+    -> Table Equipment : 9 colonnes conformes au cahier des charges
+       (Id SERIAL PK, Name, Category, Description, SerialNumber UNIQUE,
+        Status, Location, PurchaseDate, CreatedAt).
+    -> Table Users : j'ai intégré TELLE QUELLE la proposition de Nada,
+       y compris la colonne IsActive (désactivation sans suppression).
+       J'ai ajouté la validation Fatima : UNIQUE sur Username/Email,
+       CHECK sur Role, DEFAULT 'employee'.
+
+[b] Création de la structure SQL
+    -> database/schema.sql : scripts PostgreSQL idempotents
+       (CREATE TABLE IF NOT EXISTS, aucun DROP : les données RDS ne sont
+       jamais détruites lors d'un redéploiement de l'application).
+       J'y ai ajouté 4 indexes (recherche/filtres) et une vue
+       v_inventory_stats pour le dashboard.
+
+[c] Clés primaires et contraintes
+    -> PRIMARY KEY sur Id (SERIAL) dans les deux tables.
+    -> UNIQUE sur Equipment.SerialNumber, Users.Username, Users.Email.
+    -> CHECK CK_Equipment_Status : 4 statuts uniquement
+       ('Available', 'In Use', 'Under Maintenance', 'Out of Service').
+    -> CHECK CK_Users_Role : 'admin' ou 'employee' uniquement.
+    -> DEFAULT : Status='Available', Role='employee', IsActive=TRUE,
+       CreatedAt=NOW().
+
+[d] Enregistrements d'exemple + compte admin initial
+    -> database/seed.sql : 5 équipements (PC001, MON001, PROJ001, PR001,
+       PC002) et 2 comptes de démonstration (admin + employee).
+    -> Les mots de passe sont stockés SOUS FORME DE HASH argon2id réels,
+       générés avec argon2-cffi (cohérent avec le choix de Nada).
+       Comptes de test : admin / Admin@123  et  employee / Emp@123.
+       ATTENTION : à remplacer avant toute utilisation réelle.
+    -> ON CONFLICT ... DO NOTHING : le script peut être relancé sans
+       créer de doublons ni écraser les données existantes.
+
+[e] Opérations SQL implémentées et testées
+    -> database/operations.sql : CREATE, READ (tous, recherche par nom,
+       filtres catégorie/statut, détail par Id), UPDATE (informations et
+       changement de statut), DELETE, statistiques, gestion des comptes
+       (désactivation/réactivation), et contrôles de persistance.
+    -> Chaque opération est documentée avec son résultat attendu et les
+       erreurs attendues (statut invalide, serial dupliqué, rôle invalide).
+
+[f] Vérification des mises à jour et de la persistance
+    -> database/local_test.py : script exécutable (Python + SQLite, aucune
+       installation de serveur nécessaire) qui rejoue TOUTES les étapes
+       ci-dessus et simule un redéploiement en fermant puis rouvrant la
+       connexion à la base.
+    -> Résultat : 43 tests réussis / 0 échec (voir testing_results.txt).
+    -> Les données (équipements, statut modifié, comptes, hash) sont
+       conservées après la reconnexion : la persistance est validée.
+
+2. FICHIERS CRÉÉS (dossier database/)
+--------------------------------------------------------------------------------
+    schema.sql              Schéma PostgreSQL de référence (Equipment + Users)
+    seed.sql                Données d'exemple et comptes initiaux
+    operations.sql          Recueil des opérations SQL + contrôles
+    local_test.py           Tests automatisés sur base locale SQLite
+    lab_inventory_local.db  Base locale générée (ouvrable avec un outil SQLite)
+    testing_results.txt     Rapport détaillé des 43 tests
+    FATIMA_livrables.txt    Ce fichier explicatif
+
+3. COMMENT UTILISER CES FICHIERS
+--------------------------------------------------------------------------------
+
+Sur Amazon RDS (production), dans cet ordre :
+    1. Se connecter à la base laboratoryinventory (psql ou pgAdmin).
+    2. \i database/schema.sql     (ou copier/coller le script)
+    3. \i database/seed.sql
+    4. database/operations.sql sert de référence pour Mohammed (backend).
+
+En local (pour une démo sans AWS) :
+    python database/local_test.py
+    -> régénère lab_inventory_local.db et testing_results.txt à chaque fois.
+
+4. NOTES POUR L'ÉQUIPE
+--------------------------------------------------------------------------------
+    * Nada  : la table Users est bien celle que vous avez proposée ; j'ai
+      seulement ajouté les indexes et validé les contraintes. Votre script
+      seed_admin.py pourra remplacer les hashes de démonstration.
+    * Mohammed : les colonnes attendues sont exactement celles de schema.sql.
+      Les hashes argon2id sont vérifiables avec argon2.PasswordHasher.verify().
+      La vue v_inventory_stats peut alimenter le dashboard.
+    * Houcine : AUCUN mot de passe ni secret n'est commité dans le dépôt ;
+      les identifiants RDS restent dans les environment properties.
+    * Abdo   : ce fichier et testing_results.txt peuvent être intégrés au
+      rapport final / à la documentation.
+
+5. POURQUOI LA PERSISTANCE FONCTIONNE (à dire à l'oral)
+--------------------------------------------------------------------------------
+Elastic Beanstalk héberge le CODE de l'application, Amazon RDS héberge les
+DONNÉES. Redéployer le code ne touche pas à l'instance RDS : les équipements,
+les statuts modifiés et les comptes restent disponibles. C'est exactement ce
+que la simulation de fermeture/reconnexion du test local démontre (43/43).
+
+================================================================================
+Fin du livrable - Fatima, Membre 2 (Database Developer)
+================================================================================
