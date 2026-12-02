@@ -1,0 +1,174 @@
+================================================================================
+LIVRABLES - MEMBRE 2 : FATIMA (Database Developer)
+Projet : Laboratory Equipment Inventory Management System
+Dépôt  : https://github.com/Houcineaberhache/lab-inventory-system.git
+Date   : 02/12/2026
+================================================================================
+
+1. CE QUE J'AI RÉALISÉ (tâche par tâche)
+--------------------------------------------------------------------------------
+
+[a] Design des tables Equipment et Users (syntaxe PostgreSQL)
+    -> Table Equipment : 9 colonnes conformes au cahier des charges
+       (Id SERIAL PK, Name, Category, Description, SerialNumber UNIQUE,
+        Status, Location, PurchaseDate, CreatedAt).
+    -> Table Users : j'ai intégré TELLE QUELLE la proposition de Nada,
+       y compris la colonne IsActive (désactivation sans suppression).
+       J'ai ajouté la validation Fatima : UNIQUE sur Username/Email,
+       CHECK sur Role, DEFAULT 'employee'.
+
+[b] Création de la structure SQL
+    -> database/schema.sql : scripts PostgreSQL idempotents
+       (CREATE TABLE IF NOT EXISTS, aucun DROP : les données RDS ne sont
+       jamais détruites lors d'un redéploiement de l'application).
+       J'y ai ajouté 4 indexes (recherche/filtres) et une vue
+       v_inventory_stats pour le dashboard.
+
+[c] Clés primaires et contraintes
+    -> PRIMARY KEY sur Id (SERIAL) dans les deux tables.
+    -> UNIQUE sur Equipment.SerialNumber, Users.Username, Users.Email.
+    -> CHECK CK_Equipment_Status : 4 statuts uniquement
+       ('Available', 'In Use', 'Under Maintenance', 'Out of Service').
+    -> CHECK CK_Users_Role : 'admin' ou 'employee' uniquement.
+    -> DEFAULT : Status='Available', Role='employee', IsActive=TRUE,
+       CreatedAt=NOW().
+
+[d] Enregistrements d'exemple + compte admin initial
+    -> database/seed.sql : 5 équipements (PC001, MON001, PROJ001, PR001,
+       PC002) et 2 comptes de démonstration (admin + employee).
+    -> Les mots de passe sont stockés SOUS FORME DE HASH argon2id réels,
+       générés avec argon2-cffi (cohérent avec le choix de Nada).
+       Comptes de test : admin / Admin@123  et  employee / Emp@123.
+       ATTENTION : à remplacer avant toute utilisation réelle.
+    -> ON CONFLICT ... DO NOTHING : le script peut être relancé sans
+       créer de doublons ni écraser les données existantes.
+
+[e] Opérations SQL implémentées et testées
+    -> database/operations.sql : CREATE, READ (tous, recherche par nom,
+       filtres catégorie/statut, détail par Id), UPDATE (informations et
+       changement de statut), DELETE, statistiques, gestion des comptes
+       (désactivation/réactivation), et contrôles de persistance.
+    -> Chaque opération est documentée avec son résultat attendu et les
+       erreurs attendues (statut invalide, serial dupliqué, rôle invalide).
+
+[f] Vérification des mises à jour et de la persistance
+    -> database/local_test.py : script exécutable (Python + SQLite, aucune
+       installation de serveur nécessaire) qui rejoue TOUTES les étapes
+       ci-dessus et simule un redéploiement en fermant puis rouvrant la
+       connexion à la base.
+    -> Résultat : 52 tests réussis / 0 échec (voir testing_results.txt).
+    -> Les données (équipements, statut modifié, comptes, hash) sont
+       conservées après la reconnexion : la persistance est validée.
+
+[g] Droits des rôles (employé vs administrateur) - vérification demandée
+    -> CONSTAT INITIAL : la colonne Role existait et était contrainte
+       ('admin'/'employee'), mais AUCUNE permission n'était appliquée dans
+       la base. Le respect des droits reposait uniquement sur le backend.
+    -> CORRECTION : database/roles_and_permissions.sql applique la matrice
+       directement dans PostgreSQL :
+         * rôles de groupe NOLOGIN lab_employee et lab_admin (idempotents) ;
+         * employé  : SELECT sur equipment/v_inventory_stats + EXECUTE sur
+           change_equipment_status(id, statut) UNIQUEMENT ;
+           il n'a aucun INSERT, aucun DELETE, aucun UPDATE direct, et aucun
+           accès à la table Users ;
+         * admin    : ALL PRIVILEGES sur Equipment, Users, la vue et les
+           séquences ;
+         * fonction SECURITY DEFINER qui ne modifie que la colonne Status
+           et refuse un statut invalide ou un Id inexistant.
+    -> Une requête de vérification intégrée au script affiche la matrice
+       (has_table_privilege / has_function_privilege) : attendu
+       emp_select=true, emp_insert/update/delete=false, emp_users=false,
+       emp_change_status=true ; toutes les valeurs admin = true.
+    -> Côté local, 9 tests supplémentaires appliquent réellement la matrice
+       via l'authorizer SQLite : l'employé peut lire et changer le statut,
+       mais toute autre écriture et tout accès aux comptes sont refusés par
+       la base. Tests 10.1 à 10.9 : PASS.
+
+2. FICHIERS CRÉÉS (dossier database/)
+--------------------------------------------------------------------------------
+    schema.sql              Schéma PostgreSQL de référence (Equipment + Users)
+    roles_and_permissions.sql  Matrice de droits (lab_employee / lab_admin)
+    seed.sql                Données d'exemple et comptes initiaux
+    operations.sql          Recueil des opérations SQL + contrôles
+    local_test.py           Tests automatisés sur base locale SQLite
+    lab_inventory_local.db  Base locale générée (ouvrable avec un outil SQLite)
+    testing_results.txt     Rapport détaillé des 43 tests
+    FATIMA_livrables.txt    Ce fichier explicatif
+
+3. COMMENT UTILISER CES FICHIERS
+--------------------------------------------------------------------------------
+
+Sur Amazon RDS avec pgAdmin 4 (votre environnement de travail), dans cet ordre :
+    1. pgAdmin 4 > Add New Server :
+         Host = endpoint RDS (donné par Houcine), Port = 5432,
+         Maintenance database = laboratoryinventory,
+         Username/Password = identifiants RDS (jamais commités).
+    2. Clic droit sur la base > Query Tool (ou Tools > Query Tool).
+    3. Ouvrir database/schema.sql (icône dossier) puis F5 / Execute/Refresh.
+    4. Ouvrir database/roles_and_permissions.sql puis F5 :
+       le résultat affiché doit être :
+       emp_select=true, emp_insert=false, emp_update=false, emp_delete=false,
+       emp_users=false, emp_change_status=true, admin_* = true partout.
+    5. Ouvrir database/seed.sql puis F5.
+    6. database/operations.sql sert de référence pour Mohammed (backend).
+
+    TEST RAPIDE DES DROITS DANS pgAdmin (coller dans Query Tool) :
+        SET ROLE lab_employee;
+        SELECT Id, Name, Status FROM equipment;                 -- OK
+        SELECT change_equipment_status(1, 'In Use');            -- OK
+        UPDATE equipment SET Name='Hack' WHERE Id=1;             -- ERREUR attendue
+        DELETE FROM equipment WHERE Id=1;                       -- ERREUR attendue
+        SELECT * FROM users;                                    -- ERREUR attendue
+        RESET ROLE;
+
+    Remarque : les identifiants PostgreSQL non entre guillemets sont en
+    minuscules (equipment, users, equipment_id_seq), c'est pourquoi les
+    scripts utilisent ces noms minuscules dans les GRANT.
+
+Équivalent psql (si utilisé depuis un terminal) :
+    \i database/schema.sql
+    \i database/roles_and_permissions.sql
+    \i database/seed.sql
+
+En local (pour une démo sans AWS) :
+    python database/local_test.py
+    -> régénère lab_inventory_local.db et testing_results.txt à chaque fois.
+
+4. NOTES POUR L'ÉQUIPE
+--------------------------------------------------------------------------------
+    * Nada  : la table Users est bien celle que vous avez proposée ; j'ai
+      seulement ajouté les indexes et validé les contraintes. Votre script
+      seed_admin.py pourra remplacer les hashes de démonstration.
+      Côté API : vérifiez User.Role sur CHAQUE route (dépendance FastAPI) :
+      employee = GET /equipment + changement de statut ; admin = tout.
+      Pour un employé, appelez change_equipment_status(id, statut) plutôt
+      qu'un UPDATE direct, afin de respecter la matrice même si l'app se
+      connecte avec un seul utilisateur PostgreSQL.
+    * Mohammed : les colonnes attendues sont exactement celles de schema.sql.
+      Les hashes argon2id sont vérifiables avec argon2.PasswordHasher.verify().
+      La vue v_inventory_stats peut alimenter le dashboard.
+      Important : ne donnez PAS à l'utilisateur PostgreSQL de l'application
+      les droits lab_admin s'il doit aussi servir des employés ; filtrez
+      par rôle dans le code (ou utilisez SET ROLE lab_employee par session).
+    * Houcine : AUCUN mot de passe ni secret n'est commité dans le dépôt ;
+      les identifiants RDS restent dans les environment properties.
+    * Abdo   : ce fichier et testing_results.txt peuvent être intégrés au
+      rapport final / à la documentation.
+
+5. POURQUOI LA PERSISTANCE FONCTIONNE (à dire à l'oral)
+--------------------------------------------------------------------------------
+Elastic Beanstalk héberge le CODE de l'application, Amazon RDS héberge les
+DONNÉES. Redéployer le code ne touche pas à l'instance RDS : les équipements,
+les statuts modifiés et les comptes restent disponibles. C'est exactement ce
+que la simulation de fermeture/reconnexion du test local démontre (52/52).
+
+La sécurité des rôles est vérifiée sur deux niveaux :
+    1. Dans PostgreSQL : rôles lab_employee / lab_admin, GRANT/REVOKE et
+       fonction SECURITY DEFINER (fichier roles_and_permissions.sql).
+    2. Dans le backend : obligation pour Mohammed et Nada de contrôler
+       Users.Role avant toute action sensible (création, modification
+       autre que le statut, suppression, gestion des comptes).
+
+================================================================================
+Fin du livrable - Fatima, Membre 2 (Database Developer)
+================================================================================

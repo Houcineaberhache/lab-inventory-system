@@ -1,0 +1,98 @@
+==============================================================================
+RAPPORT DE TESTS - BASE DE DONNEES LOCALE (Fatima, Membre 2)
+Projet : lab-inventory-system / Laboratory Equipment Inventory
+Date   : 2026-12-02 12:34:15
+Fichier: C:\Users\lenovo\OneDrive\Bureau\BD_AWS\database\lab_inventory_local.db
+==============================================================================
+
+1. STRUCTURE DE LA BASE (schema.sql)
+------------------------------------
+[PASS] Table Equipment créée
+[PASS] Table Users créée
+[PASS] Vue v_inventory_stats créée
+[PASS] Colonnes Equipment conformes  -> 9 colonnes attendues
+[PASS] Colonnes Users conformes (dont IsActive de Nada)  -> 7 colonnes attendues
+[PASS] Clé primaire Equipment = Id  -> ['Id']
+[PASS] Clé primaire Users = Id  -> ['Id']
+[PASS] SerialNumber unique
+
+2. CONTRAINTES (CHECK, UNIQUE, DEFAULT)
+---------------------------------------
+[PASS] Défault Status = 'Available'  -> Available
+[PASS] Défault Role = 'employee'  -> employee
+[PASS] Défault IsActive = TRUE  -> 1
+[PASS] CK_Equipment_Status refuse un statut invalide  -> 'Broken' rejeté
+[PASS] CK_Users_Role refuse un rôle invalide  -> 'manager' rejeté
+[PASS] SerialNumber unique (UNIQUE)  -> doublon rejeté
+
+3. DONNÉES D'EXEMPLE (seed.sql)
+-------------------------------
+[PASS] 5 équipements insérés  -> count=5
+[PASS] 2 comptes insérés (admin + employee)  -> count=2
+[PASS] Numéros de série conformes au cahier des charges  -> MON001, PC001, PC002, PR001, PROJ001
+[PASS] Rôle admin attribué
+[PASS] Rôle employee attribué
+[PASS] Aucun mot de passe en clair
+[PASS] Hash argon2id pour admin
+[PASS] Hash argon2id pour employee
+[PASS] Hash admin vérifiable  -> mot de passe correct
+[PASS] Hash employee vérifiable  -> mot de passe correct
+
+4. LECTURE / RECHERCHE / FILTRES
+--------------------------------
+[PASS] SELECT * retourne tous les équipements
+[PASS] Recherche par nom '%Dell%'  -> Dell Latitude, Dell OptiPlex
+[PASS] Filtre catégorie 'Computer'
+[PASS] Filtre statut 'Under Maintenance'  -> Epson Projector
+[PASS] Détail par Id
+
+5. CRÉATION (CREATE)
+--------------------
+[PASS] Nouvel équipement créé  -> count=6
+
+6. MISE À JOUR ET GESTION DES STATUTS
+-------------------------------------
+[PASS] Informations mises à jour  -> Dell OptiPlex 7010 / Lab C
+[PASS] Changement de statut Available -> Under Maintenance  -> Under Maintenance
+[PASS] Changement de statut Available -> In Use  -> In Use
+[PASS] Statistiques dashboard cohérentes  -> total=6, dispo=1, utilisé=2, maintenance=2, hors service=1
+
+7. COMPTES ET RÔLES
+-------------------
+[PASS] Désactivation d'un compte sans suppression  -> IsActive=0
+[PASS] Réactivation du compte
+
+8. SUPPRESSION (DELETE)
+-----------------------
+[PASS] Équipement supprimé  -> count=5
+[PASS] Équipement supprimé absent de la table
+
+9. PERSISTANCE APRÈS 'REDÉPLOIEMENT'
+------------------------------------
+       Avant fermeture : 5 équipements, PC001 = Dell OptiPlex 7010 / Under Maintenance, 2 comptes
+       Après reconnexion : 5 équipements, PC001 = Dell OptiPlex 7010 / Under Maintenance, 2 comptes
+[PASS] Nombre d'équipements conservé
+[PASS] Statut modifié conservé  -> Under Maintenance
+[PASS] Nom modifié conservé
+[PASS] Comptes utilisateurs conservés
+[PASS] Hash du mot de passe conservé
+       Conclusion : les données survivent au redémarrage de l'application, car elles sont stockées dans la base.
+
+10. DROITS PAR RÔLE (employee vs admin)
+---------------------------------------
+       Matrice : employee = consultation + statut seulement | admin = tout
+       Enforcement local via SQLite authorizer (équivalent des rôles PostgreSQL lab_employee / lab_admin)
+[PASS] Employé peut consulter les équipements  -> 5 lignes visibles
+[PASS] Employé peut changer le statut
+[PASS] Employé ne peut PAS modifier un autre champ que Status  -> refusé par la base
+[PASS] Employé ne peut PAS créer d'équipement  -> refusé par la base
+[PASS] Employé ne peut PAS supprimer d'équipement  -> refusé par la base
+[PASS] Employé ne peut PAS consulter les comptes  -> refusé par la base
+[PASS] Employé ne peut PAS gérer les comptes  -> refusé par la base
+[PASS] Admin peut consulter équipements et comptes
+[PASS] Admin peut créer, modifier, supprimer et gérer les comptes
+
+==============================================================================
+RESULTAT : 52 test(s) reussi(s), 0 echec(s).
+CONCLUSION : Toutes les taches de la Membre 2 sont validees localement.
+==============================================================================
