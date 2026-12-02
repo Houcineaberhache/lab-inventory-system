@@ -77,5 +77,6 @@ FROM Equipment;
 
 -- ============================================================================
 -- FIN DU SCHÉMA
--- Ordre d'exécution recommandé : schema.sql -> seed.sql -> operations.sql
+-- Ordre d'exécution recommandé :
+--   schema.sql -> roles_and_permissions.sql -> seed.sql -> operations.sql
 -- ============================================================================

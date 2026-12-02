@@ -482,13 +482,106 @@ def run() -> int:
     report.check("Hash du mot de passe conservé", before["hash"] == after["hash"])
     report.info("Conclusion : les données survivent au redémarrage de "
                 "l'application, car elles sont stockées dans la base.")
+    original_status = after["status"]
     conn2.close()
+
+    # --- 10. Droits par rôle ------------------------------------------------
+    report.title("10. DROITS PAR RÔLE (employee vs admin)")
+    report.info("Matrice : employee = consultation + statut seulement | admin = tout")
+    report.info("Enforcement local via SQLite authorizer (équivalent des rôles "
+                "PostgreSQL lab_employee / lab_admin)")
+
+    emp_conn = connect()
+    emp_conn.set_authorizer(_role_authorizer("employee"))
+
+    visible = emp_conn.execute("SELECT Id, Name, Status FROM Equipment").fetchall()
+    report.check("Employé peut consulter les équipements", len(visible) == 5,
+                 f"{len(visible)} lignes visibles")
+
+    emp_conn.execute("UPDATE Equipment SET Status='In Use' WHERE Id=1")
+    report.check("Employé peut changer le statut",
+                 scalar(emp_conn, "SELECT Status FROM Equipment WHERE Id=1") == "In Use")
+    emp_conn.execute(
+        "UPDATE Equipment SET Status=? WHERE Id=1", (original_status,)
+    )  # remise en état pour ne pas fausser les tests suivants
+
+    _expect_denied(emp_conn,
+                   "UPDATE Equipment SET Name='Hack' WHERE Id=1",
+                   report, "Employé ne peut PAS modifier un autre champ que Status")
+    _expect_denied(emp_conn,
+                   "INSERT INTO Equipment (Name, Category, SerialNumber) "
+                   "VALUES ('Hack','Test','HACK001')",
+                   report, "Employé ne peut PAS créer d'équipement")
+    _expect_denied(emp_conn,
+                   "DELETE FROM Equipment WHERE Id=1",
+                   report, "Employé ne peut PAS supprimer d'équipement")
+    _expect_denied(emp_conn,
+                   "SELECT * FROM Users",
+                   report, "Employé ne peut PAS consulter les comptes")
+    _expect_denied(emp_conn,
+                   "UPDATE Users SET IsActive=0 WHERE Username='employee'",
+                   report, "Employé ne peut PAS gérer les comptes")
+    emp_conn.commit()
+    emp_conn.close()
+
+    admin_conn = connect()  # aucun authorizer = droits complets
+    admin_conn.execute("SELECT * FROM Equipment").fetchall()
+    admin_conn.execute("SELECT * FROM Users").fetchall()
+    report.check("Admin peut consulter équipements et comptes", True)
+
+    admin_conn.execute(
+        "INSERT INTO Equipment (Name, Category, SerialNumber) "
+        "VALUES ('AdminTest','Test','ADM001')"
+    )
+    admin_conn.execute(
+        "UPDATE Equipment SET Name='AdminTest2' WHERE SerialNumber='ADM001'"
+    )
+    admin_conn.execute("DELETE FROM Equipment WHERE SerialNumber='ADM001'")
+    admin_conn.execute("UPDATE Users SET IsActive=0 WHERE Username='employee'")
+    report.check("Admin peut créer, modifier, supprimer et gérer les comptes", True)
+    admin_conn.rollback()  # la base locale reste propre
+    admin_conn.close()
 
     report.save()
     print(f"\nRapport écrit dans : {RESULTS_PATH}")
     print(f"Base locale       : {DB_PATH}")
     print(f"Résultat          : {report.passed} PASS / {report.failed} FAIL\n")
     return 0 if report.failed == 0 else 1
+
+
+def _role_authorizer(role: str):
+    """Applique la matrice de droits au niveau base (équivalent des rôles SQL)."""
+    def authorize(action, arg1, arg2, dbname, trigger):
+        if role == "admin":
+            return sqlite3.SQLITE_OK
+        table = (arg1 or "").lower()
+        column = (arg2 or "").lower()
+
+        if action in (sqlite3.SQLITE_SELECT, sqlite3.SQLITE_FUNCTION,
+                      sqlite3.SQLITE_PRAGMA, sqlite3.SQLITE_TRANSACTION):
+            return sqlite3.SQLITE_OK
+        if action == sqlite3.SQLITE_READ:
+            return sqlite3.SQLITE_DENY if table == "users" else sqlite3.SQLITE_OK
+        if action == sqlite3.SQLITE_UPDATE:
+            if table == "equipment" and column == "status":
+                return sqlite3.SQLITE_OK
+            return sqlite3.SQLITE_DENY
+        if action in (sqlite3.SQLITE_INSERT, sqlite3.SQLITE_DELETE):
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+    return authorize
+
+
+def _expect_denied(conn: sqlite3.Connection, sql: str,
+                   report: Report, label: str) -> None:
+    """Vérifie qu'une action refusée par la base lève bien une erreur."""
+    try:
+        conn.execute(sql)
+        conn.rollback()
+        report.check(label, False, "action autorisée (refus attendu)")
+    except sqlite3.DatabaseError:
+        conn.rollback()
+        report.check(label, True, "refusé par la base")
 
 
 def _has_unique(conn: sqlite3.Connection, table: str, column: str) -> bool:

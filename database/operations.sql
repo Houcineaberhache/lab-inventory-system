@@ -55,9 +55,16 @@ WHERE Id = 1;
 
 -- ----------------------------------------------------------------------------
 -- Changer le statut (Available -> In Use -> Under Maintenance -> Out of Service)
+-- ADMIN : UPDATE direct autorisé (droits complets).
+-- EMPLOYÉ : droit UPDATE direct REFUSÉ ; il doit appeler la fonction sécurisée
+--           change_equipment_status(id, statut) définie dans
+--           roles_and_permissions.sql (elle ne modifie que la colonne Status).
 -- ----------------------------------------------------------------------------
 UPDATE Equipment SET Status = 'Under Maintenance' WHERE Id = 1;
 -- Résultat attendu : UPDATE 1
+
+SELECT change_equipment_status(1, 'In Use');
+-- Réservé à lab_employee / lab_admin ; refuse un statut invalide ou un Id inconnu.
 
 -- Statut invalide -> ERREUR (CK_Equipment_Status) :
 -- UPDATE Equipment SET Status = 'Broken' WHERE Id = 1;
@@ -100,6 +107,24 @@ UPDATE Users SET IsActive = TRUE WHERE Username = 'employee';
 
 -- Rôle invalide -> ERREUR (CK_Users_Role) :
 -- INSERT INTO Users (Username, PasswordHash, Role) VALUES ('bad', 'hash', 'manager');
+
+-- ----------------------------------------------------------------------------
+-- MATRICE DE DROITS (voir roles_and_permissions.sql)
+--   employee : SELECT sur Equipment + v_inventory_stats,
+--              EXECUTE sur change_equipment_status(id, statut) uniquement.
+--   admin    : ALL sur Equipment, Users, v_inventory_stats et séquences.
+--   => Employé : consulter + changer statut. Admin : tout.
+-- ----------------------------------------------------------------------------
+
+-- Ce que l'employé PEUT faire :
+SELECT Id, Name, SerialNumber, Status FROM Equipment;          -- OK
+SELECT change_equipment_status(1, 'Out of Service');           -- OK
+
+-- Ce que l'employé NE PEUT PAS faire (doit lever une erreur) :
+-- INSERT INTO Equipment (Name, Category, SerialNumber) VALUES ('X','Test','X001');
+-- DELETE FROM Equipment WHERE Id = 1;
+-- UPDATE Equipment SET Name = 'X' WHERE Id = 1;
+-- SELECT * FROM Users;
 
 -- ----------------------------------------------------------------------------
 -- Contrôle de persistance (à refaire après un redéploiement Elastic Beanstalk)
