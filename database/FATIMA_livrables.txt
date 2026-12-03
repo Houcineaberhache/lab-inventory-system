@@ -1,12 +1,3 @@
-================================================================================
-LIVRABLES - MEMBRE 2 : FATIMA (Database Developer)
-Projet : Laboratory Equipment Inventory Management System
-Dépôt  : https://github.com/Houcineaberhache/lab-inventory-system.git
-Branche: feature/database-fatima
-Date   : 03/12/2026
-Base   : laboratoryinventory (Amazon RDS PostgreSQL 18.3, région eu-west-3)
-================================================================================
-
 1. CE QUE J'AI RÉALISÉ (tâche par tâche)
 --------------------------------------------------------------------------------
 
@@ -160,20 +151,3 @@ En local (pour une démo hors-ligne sans AWS) :
     * Abdo     : ce fichier, README.md et testing_results.txt sont prêts pour
                  la documentation finale et la démonstration.
 
-5. POURQUOI LA PERSISTANCE FONCTIONNE (à dire à l'oral)
---------------------------------------------------------------------------------
-Elastic Beanstalk héberge le CODE de l'application, tandis qu'Amazon RDS héberge
-les DONNÉES. Redéployer le code ne touche pas à l'instance RDS : les
-équipements, les statuts modifiés et les comptes utilisateurs restent conservés.
-Cela a été vérifié à la fois en direct sur Amazon RDS (37/37 PASS après
-fermeture et reconnexion) et localement avec local_test.py (53/53 PASS).
-
-La sécurité des rôles repose sur deux niveaux complémentaires :
-    1. Au niveau PostgreSQL : rôles lab_employee / lab_admin, GRANT/REVOKE et
-       fonction SECURITY DEFINER (roles_and_permissions.sql).
-    2. Au niveau applicatif (FastAPI) : contrôle de users.role et
-       users.is_active avant toute action sensible.
-
-================================================================================
-Fin du livrable - Fatima, Membre 2 (Database Developer)
-================================================================================
