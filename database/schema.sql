@@ -1,31 +1,28 @@
 -- ============================================================================
--- Schéma de base de données - Laboratory Equipment Inventory (AWS RDS PostgreSQL)
+-- Schéma de base de données - Laboratory Equipment Inventory
 -- Projet : lab-inventory-system
 -- Responsable : Fatima (Membre 2 - Database Developer)
--- Validation : Nada (Membre 6) pour la table Users
--- Base cible : laboratoryinventory  |  Moteur : PostgreSQL  |  Région : eu-west-3
+-- Validation de la table users : avec Nada (Membre 6)
+-- Base cible : laboratoryinventory | Amazon RDS PostgreSQL | Région : eu-west-3
 --
--- Ce script est IDEMPOTENT : il peut être réexécuté sans détruire les données.
--- Il ne contient AUCUN DROP TABLE afin de préserver la persistance après
--- redéploiement de l'application Elastic Beanstalk.
+-- Ce script est idempotent : il ne supprime aucune table ni aucune donnée.
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
--- 1. Table Equipment (équipements du laboratoire)
+-- 1. Table equipment
 -- ----------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS Equipment (
-    Id           SERIAL       PRIMARY KEY,
-    Name         VARCHAR(100) NOT NULL,
-    Category     VARCHAR(50)  NOT NULL,
-    Description  VARCHAR(255),
-    SerialNumber VARCHAR(100) NOT NULL UNIQUE,   -- unicité du numéro de série
-    Status       VARCHAR(30)  NOT NULL DEFAULT 'Available',
-    Location     VARCHAR(100),
-    PurchaseDate DATE,
-    CreatedAt    TIMESTAMP    DEFAULT NOW(),
-
-    CONSTRAINT CK_Equipment_Status
-        CHECK (Status IN (
+CREATE TABLE IF NOT EXISTS equipment (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    description VARCHAR(255),
+    serial_number VARCHAR(100) NOT NULL UNIQUE,
+    status VARCHAR(30) NOT NULL DEFAULT 'Available',
+    location VARCHAR(100),
+    purchase_date DATE,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT ck_equipment_status
+        CHECK (status IN (
             'Available',
             'In Use',
             'Under Maintenance',
@@ -34,49 +31,52 @@ CREATE TABLE IF NOT EXISTS Equipment (
 );
 
 -- ----------------------------------------------------------------------------
--- 2. Table Users (authentification) - proposition de Nada, validée par Fatima
---    IsActive permet de désactiver un compte sans le supprimer.
+-- 2. Table users
 -- ----------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS Users (
-    Id           SERIAL       PRIMARY KEY,
-    Username     VARCHAR(50)  NOT NULL UNIQUE,
-    Email        VARCHAR(100) UNIQUE,
-    PasswordHash VARCHAR(255) NOT NULL,          -- hash argon2id, jamais le mot de passe en clair
-    Role         VARCHAR(20)  NOT NULL DEFAULT 'employee',
-    IsActive     BOOLEAN      NOT NULL DEFAULT TRUE,  -- désactivation sans suppression
-    CreatedAt    TIMESTAMP    DEFAULT NOW(),
-
-    CONSTRAINT CK_Users_Role
-        CHECK (Role IN ('admin', 'employee'))
+CREATE TABLE IF NOT EXISTS users (
+    id SERIAL PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(20) NOT NULL DEFAULT 'employee',
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT ck_users_role
+        CHECK (role IN ('admin', 'employee'))
 );
 
--- Sécurité / compatibilité : si une ancienne version de Users existe déjà
--- sans la colonne IsActive, exécuter la commande suivante une seule fois :
--- ALTER TABLE Users ADD COLUMN IsActive BOOLEAN NOT NULL DEFAULT TRUE;
+-- ----------------------------------------------------------------------------
+-- 3. Index de recherche sur equipment
+-- ----------------------------------------------------------------------------
+CREATE INDEX IF NOT EXISTS idx_equipment_name
+    ON equipment (name);
+
+CREATE INDEX IF NOT EXISTS idx_equipment_category
+    ON equipment (category);
+
+CREATE INDEX IF NOT EXISTS idx_equipment_status
+    ON equipment (status);
+
+-- Pas d'index supplémentaire sur users.email ou users.username :
+-- la contrainte UNIQUE crée déjà un index automatique dans PostgreSQL.
 
 -- ----------------------------------------------------------------------------
--- 3. Indexes (recherche par nom, filtres par catégorie/statut, connexion)
--- ----------------------------------------------------------------------------
-CREATE INDEX IF NOT EXISTS idx_equipment_name     ON Equipment (Name);
-CREATE INDEX IF NOT EXISTS idx_equipment_category ON Equipment (Category);
-CREATE INDEX IF NOT EXISTS idx_equipment_status   ON Equipment (Status);
-CREATE INDEX IF NOT EXISTS idx_users_email        ON Users (Email);
-
--- ----------------------------------------------------------------------------
--- 4. Vue utilitaire pour le dashboard (statistiques par statut)
---    Optionnelle : le backend peut l'utiliser ou faire ses propres requêtes.
+-- 4. Vue statistique pour le dashboard (accès admin uniquement)
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE VIEW v_inventory_stats AS
 SELECT
-    COUNT(*)                                                   AS total_equipment,
-    COUNT(*) FILTER (WHERE Status = 'Available')               AS available,
-    COUNT(*) FILTER (WHERE Status = 'In Use')                  AS in_use,
-    COUNT(*) FILTER (WHERE Status = 'Under Maintenance')       AS under_maintenance,
-    COUNT(*) FILTER (WHERE Status = 'Out of Service')          AS out_of_service
-FROM Equipment;
+    COUNT(*) AS total_equipment,
+    COUNT(*) FILTER (WHERE status = 'Available') AS available,
+    COUNT(*) FILTER (WHERE status = 'In Use') AS in_use,
+    COUNT(*) FILTER (WHERE status = 'Under Maintenance') AS under_maintenance,
+    COUNT(*) FILTER (WHERE status = 'Out of Service') AS out_of_service
+FROM equipment;
 
 -- ============================================================================
--- FIN DU SCHÉMA
--- Ordre d'exécution recommandé :
---   schema.sql -> roles_and_permissions.sql -> seed.sql -> operations.sql
+-- FIN DU SCHEMA
+-- Ordre d'exécution dans pgAdmin 4 :
+--   1. schema.sql
+--   2. roles_and_permissions.sql
+--   3. seed.sql
+--   4. operations.sql (référence / tests manuels)
 -- ============================================================================
