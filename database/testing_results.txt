@@ -1,29 +1,101 @@
 ==============================================================================
+RAPPORT DE TESTS EN DIRECT - AMAZON RDS POSTGRESQL (Fatima, Membre 2)
+Projet : lab-inventory-system / Laboratory Equipment Inventory
+Date   : 2026-12-03 01:04:12
+SGBD   : PostgreSQL 18.3 on x86_64-pc-linux-gnu, compiled by x86_64-pc-linux-gnu-gcc (GCC) 12.4.0, 64-bit
+Base   : laboratoryinventory (région eu-west-3, utilisateur labadmin)
+==============================================================================
+
+1. STRUCTURE SUR AMAZON RDS (schema.sql)
+----------------------------------------
+[PASS] Table equipment présente sur RDS
+[PASS] Table users présente sur RDS
+[PASS] Vue v_inventory_stats présente sur RDS
+[PASS] Colonnes equipment conformes (9 colonnes)  -> id, name, category, description, serial_number, status, location, purchase_date, created_at
+[PASS] Colonnes users conformes (7 colonnes dont is_active)  -> id, username, email, password_hash, role, is_active, created_at
+[PASS] Index de recherche sur equipment présents  -> equipment_pkey, equipment_serial_number_key, idx_equipment_category, idx_equipment_name, idx_equipment_status
+[PASS] Fonction public.change_equipment_status présente
+
+2. CONTRAINTES POSTGRESQL (PK, CHECK, UNIQUE, DEFAULT)
+------------------------------------------------------
+[PASS] Défaut equipment.status = 'Available'  -> Available
+[PASS] Défaut users.role = 'employee' et is_active = TRUE  -> role=employee, is_active=True
+[PASS] ck_equipment_status refuse un statut invalide  -> 'Broken' rejeté (CheckViolation)
+[PASS] ck_users_role refuse un rôle invalide  -> 'manager' rejeté (CheckViolation)
+[PASS] serial_number UNIQUE rejette un doublon  -> 'PC001' rejeté (UniqueViolation)
+[PASS] users.username UNIQUE rejette un doublon  -> 'admin' rejeté (UniqueViolation)
+
+3. DONNÉES PRÉSENTES & HASH ARGON2ID SUR RDS
+--------------------------------------------
+[PASS] 5 équipements de base (seed.sql) présents sur RDS  -> total actuel=26 équipements
+[PASS] Comptes initiaux présents (admin, employee)  -> total=2 comptes
+[PASS] Rôles et is_active initiaux conformes
+[PASS] Hash Argon2id admin valide sur RDS
+[PASS] Hash Argon2id employee valide sur RDS
+
+4. LECTURE / RECHERCHE / FILTRES SUR RDS (operations.sql)
+---------------------------------------------------------
+[PASS] SELECT COUNT(*) cohérent avec v_inventory_stats  -> total=26, stats=(26, 14, 7, 3, 2)
+[PASS] Recherche ILIKE '%Dell%' fonctionne  -> 3 résultats : Dell Latitude, Dell Latitude 5420, Dell OptiPlex
+[PASS] Filtre category = 'Computer' fonctionne  -> 6 résultats
+[PASS] Filtre status = 'Under Maintenance' fonctionne  -> 3 résultats : Canon Scanner LiDE, Digital Oscilloscope, Epson Projector
+
+5. CRUD COMPLET & PERSISTANCE RDS APRÈS RECONNEXION
+---------------------------------------------------
+[PASS] CREATE équipement de test sur RDS  -> id=41, count=26->27
+[PASS] UPDATE + change_equipment_status + v_inventory_stats  -> stats=(27, 14, 7, 4, 2)
+       Fermeture de la connexion RDS puis reconnexion (simulation redéploiement app)...
+[PASS] Persistance RDS après reconnexion confirmée  -> ('Dell Test RDS Updated', 'Lab C', 'Under Maintenance')
+
+6. MATRICE DES DROITS POSTGRESQL SUR RDS (lab_employee vs lab_admin)
+--------------------------------------------------------------------
+[PASS] Matrice has_table_privilege / has_function_privilege conforme
+[PASS] SET ROLE lab_employee : SELECT equipment autorisé  -> count=27
+[PASS] SET ROLE lab_employee : change_equipment_status() autorisé
+[PASS] SET ROLE lab_employee : INSERT equipment refusé  -> InsufficientPrivilege
+[PASS] SET ROLE lab_employee : UPDATE direct equipment refusé  -> InsufficientPrivilege
+[PASS] SET ROLE lab_employee : DELETE equipment refusé  -> InsufficientPrivilege
+[PASS] SET ROLE lab_employee : SELECT users refusé  -> InsufficientPrivilege
+[PASS] SET ROLE lab_employee : SELECT v_inventory_stats refusé  -> InsufficientPrivilege
+[PASS] change_equipment_status() rejette statut invalide 'Broken'  -> RaiseException
+[PASS] SET ROLE lab_admin : SELECT v_inventory_stats autorisé
+[PASS] SET ROLE lab_admin : désactivation/réactivation is_active sans suppression
+
+7. ÉTAT FINAL DE LA BASE AMAZON RDS
+-----------------------------------
+[PASS] Base RDS restaurée à l'état initial exact après test  -> 26 équipements, 2 comptes, stats=(26, 14, 7, 3, 2)
+
+==============================================================================
+RESULTAT RDS : 37 test(s) reussi(s), 0 echec(s).
+CONCLUSION   : Toutes les taches de la Membre 2 sont validees sur Amazon RDS PostgreSQL.
+==============================================================================
+
+==============================================================================
 RAPPORT DE TESTS - BASE DE DONNEES LOCALE (Fatima, Membre 2)
 Projet : lab-inventory-system / Laboratory Equipment Inventory
-Date   : 2026-12-02 12:34:15
-Fichier: C:\Users\lenovo\OneDrive\Bureau\BD_AWS\database\lab_inventory_local.db
+Date   : 2026-12-03 01:04:01
+Fichier: C:\Users\lenovo\OneDrive\Bureau\Cloud Computing Prj\lab-inventory-system\database\lab_inventory_local.db
 ==============================================================================
 
 1. STRUCTURE DE LA BASE (schema.sql)
 ------------------------------------
-[PASS] Table Equipment créée
-[PASS] Table Users créée
+[PASS] Table equipment créée
+[PASS] Table users créée
 [PASS] Vue v_inventory_stats créée
-[PASS] Colonnes Equipment conformes  -> 9 colonnes attendues
-[PASS] Colonnes Users conformes (dont IsActive de Nada)  -> 7 colonnes attendues
-[PASS] Clé primaire Equipment = Id  -> ['Id']
-[PASS] Clé primaire Users = Id  -> ['Id']
-[PASS] SerialNumber unique
+[PASS] Colonnes equipment conformes  -> 9 colonnes attendues
+[PASS] Colonnes users conformes (dont is_active de Nada)  -> 7 colonnes attendues
+[PASS] Clé primaire equipment = id  -> ['id']
+[PASS] Clé primaire users = id  -> ['id']
+[PASS] serial_number unique
 
 2. CONTRAINTES (CHECK, UNIQUE, DEFAULT)
 ---------------------------------------
-[PASS] Défault Status = 'Available'  -> Available
-[PASS] Défault Role = 'employee'  -> employee
-[PASS] Défault IsActive = TRUE  -> 1
-[PASS] CK_Equipment_Status refuse un statut invalide  -> 'Broken' rejeté
-[PASS] CK_Users_Role refuse un rôle invalide  -> 'manager' rejeté
-[PASS] SerialNumber unique (UNIQUE)  -> doublon rejeté
+[PASS] Défaut status = 'Available'  -> Available
+[PASS] Défaut role = 'employee'  -> employee
+[PASS] Défaut is_active = TRUE  -> 1
+[PASS] ck_equipment_status refuse un statut invalide  -> 'Broken' rejeté
+[PASS] ck_users_role refuse un rôle invalide  -> 'manager' rejeté
+[PASS] serial_number unique (UNIQUE)  -> doublon rejeté
 
 3. DONNÉES D'EXEMPLE (seed.sql)
 -------------------------------
@@ -44,7 +116,7 @@ Fichier: C:\Users\lenovo\OneDrive\Bureau\BD_AWS\database\lab_inventory_local.db
 [PASS] Recherche par nom '%Dell%'  -> Dell Latitude, Dell OptiPlex
 [PASS] Filtre catégorie 'Computer'
 [PASS] Filtre statut 'Under Maintenance'  -> Epson Projector
-[PASS] Détail par Id
+[PASS] Détail par id
 
 5. CRÉATION (CREATE)
 --------------------
@@ -59,7 +131,7 @@ Fichier: C:\Users\lenovo\OneDrive\Bureau\BD_AWS\database\lab_inventory_local.db
 
 7. COMPTES ET RÔLES
 -------------------
-[PASS] Désactivation d'un compte sans suppression  -> IsActive=0
+[PASS] Désactivation d'un compte sans suppression  -> is_active=0
 [PASS] Réactivation du compte
 
 8. SUPPRESSION (DELETE)
@@ -84,15 +156,16 @@ Fichier: C:\Users\lenovo\OneDrive\Bureau\BD_AWS\database\lab_inventory_local.db
        Enforcement local via SQLite authorizer (équivalent des rôles PostgreSQL lab_employee / lab_admin)
 [PASS] Employé peut consulter les équipements  -> 5 lignes visibles
 [PASS] Employé peut changer le statut
-[PASS] Employé ne peut PAS modifier un autre champ que Status  -> refusé par la base
+[PASS] Employé ne peut PAS modifier un autre champ que status  -> refusé par la base
 [PASS] Employé ne peut PAS créer d'équipement  -> refusé par la base
 [PASS] Employé ne peut PAS supprimer d'équipement  -> refusé par la base
 [PASS] Employé ne peut PAS consulter les comptes  -> refusé par la base
+[PASS] Employé ne peut PAS consulter les statistiques  -> refusé par la base
 [PASS] Employé ne peut PAS gérer les comptes  -> refusé par la base
-[PASS] Admin peut consulter équipements et comptes
+[PASS] Admin peut consulter équipements, comptes et statistiques
 [PASS] Admin peut créer, modifier, supprimer et gérer les comptes
 
 ==============================================================================
-RESULTAT : 52 test(s) reussi(s), 0 echec(s).
+RESULTAT : 53 test(s) reussi(s), 0 echec(s).
 CONCLUSION : Toutes les taches de la Membre 2 sont validees localement.
 ==============================================================================
