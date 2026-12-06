@@ -1,0 +1,396 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — Lab Inventory</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ========= SIDEBAR ========= -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🔬</div>
+    <div class="logo-text">LabInventory<span>Cloud Management</span></div>
+  </div>
+
+  <p class="nav-section-label">Menu</p>
+  <ul>
+    <li><a href="dashboard.html" class="nav-item active"><i class="fa-solid fa-gauge-high"></i> Dashboard</a></li>
+    <li><a href="equipment-list.html" class="nav-item"><i class="fa-solid fa-boxes-stacked"></i> Equipment <span class="nav-badge" id="nav-equip-count">—</span></a></li>
+    <li data-admin-only><a href="add-equipment.html" class="nav-item"><i class="fa-solid fa-plus-circle"></i> Add Equipment</a></li>
+    <li><a href="analytics.html" class="nav-item"><i class="fa-solid fa-chart-bar"></i> Analytics</a></li>
+    <li data-admin-only><a href="users.html" class="nav-item"><i class="fa-solid fa-users-gear"></i> Gestion des utilisateurs</a></li>
+  </ul>
+
+  <p class="nav-section-label">General</p>
+  <ul>
+    <li><a href="#" class="nav-item"><i class="fa-solid fa-gear"></i> Settings</a></li>
+    <li><a href="#" class="nav-item"><i class="fa-solid fa-circle-question"></i> Help</a></li>
+    <li><a href="#" class="nav-item" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</a></li>
+  </ul>
+
+  <div class="sidebar-promo">
+    <h4>☁️ AWS Status</h4>
+    <p>Elastic Beanstalk &amp; RDS PostgreSQL running normally.</p>
+    <a href="https://console.aws.amazon.com" target="_blank" class="btn-promo">Open AWS Console</a>
+  </div>
+</aside>
+
+<!-- ========= MAIN ========= -->
+<div class="main-wrapper">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" placeholder="Search equipment…" />
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-actions">
+      <button class="topbar-icon-btn" title="Déconnexion" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i></button>
+      <div class="topbar-user">
+        <div class="avatar" id="nav-avatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="nav-username">…</div>
+          <div class="user-role" id="nav-userrole">…</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Page content -->
+  <main class="page-content">
+
+    <!-- Page header -->
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Dashboard</h1>
+        <p>Monitor and manage your laboratory equipment inventory.</p>
+      </div>
+      <div class="page-header-actions">
+        <a href="add-equipment.html" class="btn btn-primary" data-admin-only><i class="fa-solid fa-plus"></i> Add Equipment</a>
+        <a href="equipment-list.html" class="btn btn-outline"><i class="fa-solid fa-list"></i> View All</a>
+      </div>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="stats-grid">
+      <div class="stat-card dark">
+        <div class="stat-card-label">Total Equipment</div>
+        <div>
+          <div class="stat-card-value" id="stat-total">—</div>
+          <div class="stat-card-sub">All registered items</div>
+        </div>
+        <div class="stat-card-arrow"><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+      </div>
+      <div class="stat-card mid">
+        <div class="stat-card-label">Available</div>
+        <div>
+          <div class="stat-card-value" id="stat-available">—</div>
+          <div class="stat-card-sub">Ready to use</div>
+        </div>
+        <div class="stat-card-arrow"><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+      </div>
+      <div class="stat-card light">
+        <div class="stat-card-label">In Use</div>
+        <div>
+          <div class="stat-card-value" id="stat-inuse">—</div>
+          <div class="stat-card-sub">Currently deployed</div>
+        </div>
+        <div class="stat-card-arrow"><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+      </div>
+      <div class="stat-card pale">
+        <div class="stat-card-label">Maintenance</div>
+        <div>
+          <div class="stat-card-value" id="stat-maintenance">—</div>
+          <div class="stat-card-sub">Needs attention</div>
+        </div>
+        <div class="stat-card-arrow"><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+      </div>
+    </div>
+
+    <!-- Main grid -->
+    <div class="dashboard-grid">
+
+      <!-- Left column -->
+      <div class="dashboard-grid-left">
+
+        <!-- Status Distribution Chart -->
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div>
+              <div class="chart-card-title">Status Distribution</div>
+              <div class="chart-card-sub">Equipment breakdown by current status</div>
+            </div>
+            <span style="font-size:.78rem;color:var(--text-light);">Live data</span>
+          </div>
+
+          <svg class="svg-chart" viewBox="0 0 600 160" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#7c3aed"/>
+                <stop offset="100%" stop-color="#a855f7" stop-opacity=".3"/>
+              </linearGradient>
+            </defs>
+            <line x1="0" y1="130" x2="600" y2="130" stroke="#ede9fe" stroke-width="1"/>
+            <line x1="0" y1="100" x2="600" y2="100" stroke="#ede9fe" stroke-width="1"/>
+            <line x1="0" y1="70"  x2="600" y2="70"  stroke="#ede9fe" stroke-width="1"/>
+            <line x1="0" y1="40"  x2="600" y2="40"  stroke="#ede9fe" stroke-width="1"/>
+            <rect x="40"  y="40"  width="80" height="90" rx="8" fill="url(#g1)"/>
+            <rect x="180" y="70"  width="80" height="60" rx="8" fill="#a78bfa" opacity=".8"/>
+            <rect x="320" y="90"  width="80" height="40" rx="8" fill="#c4b5fd" opacity=".8"/>
+            <rect x="460" y="110" width="80" height="20" rx="8" fill="#ddd6fe" opacity=".8"/>
+            <text x="80"  y="148" text-anchor="middle" font-size="11" fill="#7b7aad">Available</text>
+            <text x="220" y="148" text-anchor="middle" font-size="11" fill="#7b7aad">In Use</text>
+            <text x="360" y="148" text-anchor="middle" font-size="11" fill="#7b7aad">Maintenance</text>
+            <text x="500" y="148" text-anchor="middle" font-size="11" fill="#7b7aad">Out of Service</text>
+            <text x="80"  y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#5b21b6" id="chart-available">—</text>
+            <text x="220" y="64" text-anchor="middle" font-size="13" font-weight="700" fill="#5b21b6" id="chart-inuse">—</text>
+            <text x="360" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="#5b21b6" id="chart-maintenance">—</text>
+            <text x="500" y="104" text-anchor="middle" font-size="13" font-weight="700" fill="#5b21b6" id="chart-outofservice">—</text>
+          </svg>
+
+          <div class="chart-legend">
+            <div class="legend-item"><span class="legend-dot" style="background:#7c3aed"></span> Available</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#a78bfa"></span> In Use</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#c4b5fd"></span> Under Maintenance</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#ddd6fe"></span> Out of Service</div>
+          </div>
+        </div>
+
+        <!-- Recent Equipment Table -->
+        <div class="table-card">
+          <div class="table-card-header">
+            <div class="table-card-title">Recent Equipment</div>
+            <a href="equipment-list.html" class="btn btn-outline btn-sm">View All <i class="fa-solid fa-arrow-right"></i></a>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Category</th>
+                  <th>Serial Number</th>
+                  <th>Location</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="recent-tbody">
+                <tr><td colspan="6" style="text-align:center;padding:30px;color:var(--text-light);">
+                  <i class="fa-solid fa-spinner fa-spin"></i> Loading…
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- /left -->
+
+      <!-- Right column -->
+      <div class="dashboard-grid-right">
+
+        <!-- Quick Add hero (Admin only) -->
+        <div class="hero-card" data-admin-only>
+          <h3><i class="fa-solid fa-plus-circle"></i> Quick Add Equipment</h3>
+          <p>Register new lab equipment directly to Amazon RDS PostgreSQL.</p>
+          <a href="add-equipment.html" class="btn-hero"><i class="fa-solid fa-plus"></i> Add New Equipment</a>
+        </div>
+
+        <!-- Category breakdown -->
+        <div class="info-card">
+          <div class="info-card-title"><i class="fa-solid fa-layer-group"></i> By Category</div>
+          <div id="cat-list">
+            <div class="cat-row">
+              <div class="cat-icon">🖥️</div>
+              <div style="flex:1">
+                <div class="cat-label">Computers</div>
+                <div class="cat-bar"><div class="cat-bar-fill" style="width:70%"></div></div>
+              </div>
+              <div class="cat-count" id="cat-computer">—</div>
+            </div>
+            <div class="cat-row">
+              <div class="cat-icon">🖨️</div>
+              <div style="flex:1">
+                <div class="cat-label">Printers</div>
+                <div class="cat-bar"><div class="cat-bar-fill" style="width:40%"></div></div>
+              </div>
+              <div class="cat-count" id="cat-printer">—</div>
+            </div>
+            <div class="cat-row">
+              <div class="cat-icon">📽️</div>
+              <div style="flex:1">
+                <div class="cat-label">Projectors</div>
+                <div class="cat-bar"><div class="cat-bar-fill" style="width:30%"></div></div>
+              </div>
+              <div class="cat-count" id="cat-projector">—</div>
+            </div>
+            <div class="cat-row">
+              <div class="cat-icon">🖱️</div>
+              <div style="flex:1">
+                <div class="cat-label">Monitors</div>
+                <div class="cat-bar"><div class="cat-bar-fill" style="width:50%"></div></div>
+              </div>
+              <div class="cat-count" id="cat-monitor">—</div>
+            </div>
+            <div class="cat-row">
+              <div class="cat-icon">🔧</div>
+              <div style="flex:1">
+                <div class="cat-label">Other</div>
+                <div class="cat-bar"><div class="cat-bar-fill" style="width:20%"></div></div>
+              </div>
+              <div class="cat-count" id="cat-other">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cloud Info (AWS) -->
+        <div class="info-card">
+          <div class="info-card-title"><i class="fa-brands fa-aws"></i> Cloud Infrastructure (AWS)</div>
+          <div class="detail-row">
+            <div class="detail-row-label">Hosting</div>
+            <div class="detail-row-value">AWS Elastic Beanstalk (EC2 t3.micro)</div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-row-label">Database</div>
+            <div class="detail-row-value">Amazon RDS PostgreSQL</div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-row-label">Instance</div>
+            <div class="detail-row-value">db.t3.micro (AWS Free Plan)</div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-row-label">Status</div>
+            <div class="detail-row-value"><span class="badge badge-available">Operational</span></div>
+          </div>
+        </div>
+
+      </div><!-- /right -->
+    </div><!-- /dashboard-grid -->
+
+  </main>
+</div><!-- /main-wrapper -->
+
+<script src="auth.js"></script>
+<script>
+  let currentUser = null;
+
+  function createStatusBadge(s) {
+    const map = {
+      'Available':         'badge-available',
+      'In Use':            'badge-inuse',
+      'Under Maintenance': 'badge-maintenance',
+      'Out of Service':    'badge-outofservice',
+    };
+    const span = document.createElement('span');
+    span.className = `badge ${map[s] || ''}`;
+    span.textContent = s || '';
+    return span;
+  }
+
+  function renderRecentRows(items) {
+    const tbody = document.getElementById('recent-tbody');
+    tbody.innerHTML = '';
+
+    if (!items.length) {
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="fa-solid fa-box-open"></i><h3>No equipment yet</h3><p>Start by adding your first item.</p></div></td></tr>`;
+      return;
+    }
+
+    const isAdmin = currentUser && currentUser.role === 'admin';
+
+    items.forEach((e) => {
+      const tr = document.createElement('tr');
+
+      const tdName = document.createElement('td');
+      tdName.className = 'cell-name';
+      tdName.textContent = e.name || '';
+
+      const tdCat = document.createElement('td');
+      tdCat.textContent = e.category || '';
+
+      const tdSerial = document.createElement('td');
+      const code = document.createElement('code');
+      code.style.cssText = 'font-size:.75rem;background:var(--purple-50);padding:2px 7px;border-radius:4px;';
+      code.textContent = e.serial_number || '';
+      tdSerial.appendChild(code);
+
+      const tdLoc = document.createElement('td');
+      tdLoc.textContent = e.location || '—';
+
+      const tdStatus = document.createElement('td');
+      tdStatus.appendChild(createStatusBadge(e.status));
+
+      const tdActions = document.createElement('td');
+      const viewLink = document.createElement('a');
+      viewLink.href = `equipment-detail.html?id=${encodeURIComponent(e.id)}`;
+      viewLink.className = 'btn btn-outline btn-sm';
+      viewLink.innerHTML = '<i class="fa-solid fa-eye"></i>';
+      tdActions.appendChild(viewLink);
+
+      if (isAdmin) {
+        const editLink = document.createElement('a');
+        editLink.href = `edit-equipment.html?id=${encodeURIComponent(e.id)}`;
+        editLink.className = 'btn btn-primary btn-sm';
+        editLink.style.marginLeft = '4px';
+        editLink.innerHTML = '<i class="fa-solid fa-pen"></i>';
+        tdActions.appendChild(editLink);
+      }
+
+      tr.append(tdName, tdCat, tdSerial, tdLoc, tdStatus, tdActions);
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function loadDashboard() {
+    currentUser = await requireLogin();
+    if (!currentUser) return;
+
+    try {
+      const r1 = await api('/api/equipment/stats');
+      if (r1 && r1.ok) {
+        const stats = await r1.json();
+        document.getElementById('stat-total').textContent       = stats.total       ?? '—';
+        document.getElementById('stat-available').textContent   = stats.available   ?? '—';
+        document.getElementById('stat-inuse').textContent       = stats.in_use      ?? '—';
+        document.getElementById('stat-maintenance').textContent = stats.maintenance ?? '—';
+        document.getElementById('nav-equip-count').textContent  = stats.total       ?? '—';
+
+        document.getElementById('chart-available').textContent    = stats.available      ?? '—';
+        document.getElementById('chart-inuse').textContent        = stats.in_use         ?? '—';
+        document.getElementById('chart-maintenance').textContent  = stats.maintenance    ?? '—';
+        document.getElementById('chart-outofservice').textContent = stats.out_of_service ?? '—';
+
+        if (stats.by_category) {
+          document.getElementById('cat-computer').textContent  = stats.by_category['Computer']  ?? 0;
+          document.getElementById('cat-printer').textContent   = stats.by_category['Printer']   ?? 0;
+          document.getElementById('cat-projector').textContent = stats.by_category['Projector'] ?? 0;
+          document.getElementById('cat-monitor').textContent   = stats.by_category['Monitor']   ?? 0;
+          document.getElementById('cat-other').textContent     = stats.by_category['Other']     ?? 0;
+        }
+      }
+    } catch (_) {}
+
+    try {
+      const r2 = await api('/api/equipment?limit=5');
+      const tbody = document.getElementById('recent-tbody');
+      if (r2 && r2.ok) {
+        const items = await r2.json();
+        renderRecentRows(items);
+      } else if (r2) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-light);">Could not reach API.</td></tr>`;
+      }
+    } catch (_) {
+      document.getElementById('recent-tbody').innerHTML =
+        `<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-light);">Backend offline — start FastAPI server.</td></tr>`;
+    }
+  }
+
+  loadDashboard();
+</script>
+<script src="animations.js"></script>
+</body>
+</html>

@@ -1,0 +1,437 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Equipment List — Lab Inventory</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(30,27,75,.5); backdrop-filter: blur(4px);
+      z-index: 999; align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: var(--radius-md);
+      padding: 32px 28px; max-width: 400px; width: 90%;
+      box-shadow: 0 20px 60px rgba(109,40,217,.3);
+      text-align: center;
+    }
+    .modal-icon { font-size: 2.5rem; margin-bottom: 14px; }
+    .modal-title { font-size: 1.1rem; font-weight: 700; color: var(--text-dark); margin-bottom: 8px; }
+    .modal-desc  { font-size: .85rem; color: var(--text-light); margin-bottom: 24px; }
+    .modal-actions { display: flex; gap: 10px; justify-content: center; }
+
+    .view-toggle { display: flex; gap: 4px; }
+    .view-btn {
+      width: 36px; height: 36px; border-radius: var(--radius-sm);
+      display: grid; place-items: center; font-size: .9rem;
+      background: var(--purple-50); border: 1.5px solid var(--border);
+      color: var(--text-mid); cursor: pointer; transition: var(--transition);
+    }
+    .view-btn.active, .view-btn:hover {
+      background: var(--purple-700); border-color: var(--purple-700); color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ========= SIDEBAR ========= -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🔬</div>
+    <div class="logo-text">LabInventory<span>Cloud Management</span></div>
+  </div>
+  <p class="nav-section-label">Menu</p>
+  <ul>
+    <li><a href="dashboard.html" class="nav-item"><i class="fa-solid fa-gauge-high"></i> Dashboard</a></li>
+    <li><a href="equipment-list.html" class="nav-item active"><i class="fa-solid fa-boxes-stacked"></i> Equipment</a></li>
+    <li data-admin-only><a href="add-equipment.html" class="nav-item"><i class="fa-solid fa-plus-circle"></i> Add Equipment</a></li>
+    <li><a href="analytics.html" class="nav-item"><i class="fa-solid fa-chart-bar"></i> Analytics</a></li>
+    <li data-admin-only><a href="users.html" class="nav-item"><i class="fa-solid fa-users-gear"></i> Gestion des utilisateurs</a></li>
+  </ul>
+  <p class="nav-section-label">General</p>
+  <ul>
+    <li><a href="#" class="nav-item"><i class="fa-solid fa-gear"></i> Settings</a></li>
+    <li><a href="#" class="nav-item"><i class="fa-solid fa-circle-question"></i> Help</a></li>
+    <li><a href="#" class="nav-item" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</a></li>
+  </ul>
+  <div class="sidebar-promo">
+    <h4>☁️ AWS Status</h4>
+    <p>Elastic Beanstalk &amp; RDS PostgreSQL running normally.</p>
+    <a href="https://console.aws.amazon.com" target="_blank" class="btn-promo">Open AWS Console</a>
+  </div>
+</aside>
+
+<!-- ========= MAIN ========= -->
+<div class="main-wrapper">
+  <header class="topbar">
+    <div class="topbar-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" id="top-search" placeholder="Search equipment…" />
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-actions">
+      <button class="topbar-icon-btn" title="Déconnexion" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i></button>
+      <div class="topbar-user">
+        <div class="avatar" id="nav-avatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="nav-username">…</div>
+          <div class="user-role" id="nav-userrole">…</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Equipment List</h1>
+        <p>Browse, filter and manage all laboratory equipment.</p>
+      </div>
+      <div class="page-header-actions">
+        <a href="add-equipment.html" class="btn btn-primary" data-admin-only><i class="fa-solid fa-plus"></i> Add Equipment</a>
+      </div>
+    </div>
+
+    <div id="alert-area"></div>
+
+    <div class="filters-bar">
+      <div class="filter-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="search-input" placeholder="Search by name or serial…" oninput="applyFilters()" />
+      </div>
+      <select class="filter-select" id="filter-category" onchange="applyFilters()">
+        <option value="">All Categories</option>
+        <option>Computer</option>
+        <option>Monitor</option>
+        <option>Printer</option>
+        <option>Projector</option>
+        <option>Scanner</option>
+        <option>Other</option>
+      </select>
+      <select class="filter-select" id="filter-status" onchange="applyFilters()">
+        <option value="">All Statuses</option>
+        <option>Available</option>
+        <option>In Use</option>
+        <option>Under Maintenance</option>
+        <option>Out of Service</option>
+      </select>
+      <div class="ms-auto view-toggle">
+        <button class="view-btn" id="btn-grid" onclick="setView('grid')" title="Grid view"><i class="fa-solid fa-th-large"></i></button>
+        <button class="view-btn active" id="btn-list" onclick="setView('list')" title="Table view"><i class="fa-solid fa-list"></i></button>
+      </div>
+    </div>
+
+    <p id="result-count" style="font-size:.82rem;color:var(--text-light);margin-bottom:14px;"></p>
+
+    <div class="equipment-grid" id="grid-view"></div>
+
+    <div class="table-card" id="list-view">
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Serial Number</th>
+              <th>Location</th>
+              <th>Purchase Date</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            <tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-light);">
+              <i class="fa-solid fa-spinner fa-spin"></i> Loading…
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Delete confirmation modal -->
+<div class="modal-overlay" id="del-modal">
+  <div class="modal-box">
+    <div class="modal-icon">🗑️</div>
+    <div class="modal-title">Delete Equipment?</div>
+    <div class="modal-desc" id="del-modal-desc">This action cannot be undone.</div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-danger" id="del-confirm-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script src="auth.js"></script>
+<script>
+  let currentUser = null;
+  let allEquipment = [];
+  let currentView = 'list';
+  let deleteId = null;
+
+  function createStatusBadge(s) {
+    const map = {
+      'Available': 'badge-available',
+      'In Use': 'badge-inuse',
+      'Under Maintenance': 'badge-maintenance',
+      'Out of Service': 'badge-outofservice',
+    };
+    const span = document.createElement('span');
+    span.className = `badge ${map[s] || ''}`;
+    span.textContent = s || '';
+    return span;
+  }
+
+  function categoryIcon(c) {
+    const m = { Computer:'🖥️', Monitor:'🖱️', Printer:'🖨️', Projector:'📽️', Scanner:'📠', Other:'🔧' };
+    return m[c] || '🔬';
+  }
+  function fmtDate(d) { return d ? new Date(d).toLocaleDateString() : '—'; }
+
+  async function loadEquipment() {
+    currentUser = await requireLogin();
+    if (!currentUser) return;
+
+    try {
+      const r = await api('/api/equipment');
+      if (!r || !r.ok) throw new Error();
+      allEquipment = await r.json();
+      applyFilters();
+    } catch (_) {
+      document.getElementById('table-body').innerHTML =
+        `<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-light);">Could not reach API. Start the FastAPI backend.</td></tr>`;
+    }
+  }
+
+  function applyFilters() {
+    const q   = (document.getElementById('search-input').value || document.getElementById('top-search').value).toLowerCase();
+    const cat = document.getElementById('filter-category').value;
+    const st  = document.getElementById('filter-status').value;
+
+    const filtered = allEquipment.filter(e => {
+      const matchQ   = !q   || (e.name || '').toLowerCase().includes(q) || (e.serial_number || '').toLowerCase().includes(q);
+      const matchCat = !cat || e.category === cat;
+      const matchSt  = !st  || e.status   === st;
+      return matchQ && matchCat && matchSt;
+    });
+
+    document.getElementById('result-count').textContent =
+      `Showing ${filtered.length} of ${allEquipment.length} items`;
+
+    renderGrid(filtered);
+    renderTable(filtered);
+  }
+
+  document.getElementById('top-search').addEventListener('input', applyFilters);
+
+  function renderGrid(items) {
+    const el = document.getElementById('grid-view');
+    el.innerHTML = '';
+
+    if (items.length === 0) {
+      el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><i class="fa-solid fa-box-open"></i><h3>No equipment found</h3><p>Try adjusting your filters.</p></div>`;
+      return;
+    }
+
+    const isAdmin = currentUser && currentUser.role === 'admin';
+
+    items.forEach(e => {
+      const card = document.createElement('div');
+      card.className = 'equip-card';
+
+      const header = document.createElement('div');
+      header.className = 'equip-card-header';
+      const iconDiv = document.createElement('div');
+      iconDiv.className = 'equip-icon';
+      iconDiv.textContent = categoryIcon(e.category);
+      header.appendChild(iconDiv);
+
+      const nameDiv = document.createElement('div');
+      nameDiv.className = 'equip-card-name';
+      nameDiv.textContent = e.name || '';
+
+      const catDiv = document.createElement('div');
+      catDiv.className = 'equip-card-cat';
+      catDiv.textContent = e.category || '';
+
+      const infoDiv = document.createElement('div');
+      infoDiv.className = 'equip-card-info';
+
+      const r1 = document.createElement('div');
+      r1.className = 'equip-info-row';
+      r1.innerHTML = '<i class="fa-solid fa-barcode"></i> ';
+      r1.appendChild(document.createTextNode(e.serial_number || ''));
+
+      const r2 = document.createElement('div');
+      r2.className = 'equip-info-row';
+      r2.innerHTML = '<i class="fa-solid fa-location-dot"></i> ';
+      r2.appendChild(document.createTextNode(e.location || '—'));
+
+      const r3 = document.createElement('div');
+      r3.className = 'equip-info-row';
+      r3.innerHTML = '<i class="fa-solid fa-calendar"></i> ';
+      r3.appendChild(document.createTextNode(fmtDate(e.purchase_date)));
+
+      infoDiv.append(r1, r2, r3);
+
+      const footer = document.createElement('div');
+      footer.className = 'equip-card-footer';
+      footer.style.marginTop = '14px';
+
+      const viewBtn = document.createElement('a');
+      viewBtn.href = `equipment-detail.html?id=${encodeURIComponent(e.id)}`;
+      viewBtn.className = 'btn btn-outline btn-sm';
+      viewBtn.innerHTML = '<i class="fa-solid fa-eye"></i> View';
+      footer.appendChild(viewBtn);
+
+      if (isAdmin) {
+        const editBtn = document.createElement('a');
+        editBtn.href = `edit-equipment.html?id=${encodeURIComponent(e.id)}`;
+        editBtn.className = 'btn btn-primary btn-sm';
+        editBtn.innerHTML = '<i class="fa-solid fa-pen"></i> Edit';
+        footer.appendChild(editBtn);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-danger btn-sm';
+        delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+        delBtn.addEventListener('click', () => confirmDelete(e.id, e.name));
+        footer.appendChild(delBtn);
+      }
+
+      card.append(header, nameDiv, catDiv, infoDiv, createStatusBadge(e.status), footer);
+      el.appendChild(card);
+    });
+  }
+
+  function renderTable(items) {
+    const tbody = document.getElementById('table-body');
+    tbody.innerHTML = '';
+
+    if (items.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fa-solid fa-box-open"></i><h3>No equipment found</h3></div></td></tr>`;
+      return;
+    }
+
+    const isAdmin = currentUser && currentUser.role === 'admin';
+
+    items.forEach(e => {
+      const tr = document.createElement('tr');
+
+      const tdId = document.createElement('td');
+      tdId.style.cssText = 'font-size:.75rem;color:var(--text-light);';
+      tdId.textContent = `#${e.id}`;
+
+      const tdName = document.createElement('td');
+      tdName.className = 'cell-name';
+      tdName.textContent = `${categoryIcon(e.category)} ${e.name || ''}`;
+
+      const tdCat = document.createElement('td');
+      tdCat.textContent = e.category || '';
+
+      const tdSerial = document.createElement('td');
+      const code = document.createElement('code');
+      code.style.cssText = 'font-size:.75rem;background:var(--purple-50);padding:2px 7px;border-radius:4px;';
+      code.textContent = e.serial_number || '';
+      tdSerial.appendChild(code);
+
+      const tdLoc = document.createElement('td');
+      tdLoc.textContent = e.location || '—';
+
+      const tdDate = document.createElement('td');
+      tdDate.textContent = fmtDate(e.purchase_date);
+
+      const tdStatus = document.createElement('td');
+      tdStatus.appendChild(createStatusBadge(e.status));
+
+      const tdActions = document.createElement('td');
+      const viewBtn = document.createElement('a');
+      viewBtn.href = `equipment-detail.html?id=${encodeURIComponent(e.id)}`;
+      viewBtn.className = 'btn btn-outline btn-sm';
+      viewBtn.style.marginRight = '4px';
+      viewBtn.innerHTML = '<i class="fa-solid fa-eye"></i>';
+      tdActions.appendChild(viewBtn);
+
+      if (isAdmin) {
+        const editBtn = document.createElement('a');
+        editBtn.href = `edit-equipment.html?id=${encodeURIComponent(e.id)}`;
+        editBtn.className = 'btn btn-primary btn-sm';
+        editBtn.style.marginRight = '4px';
+        editBtn.innerHTML = '<i class="fa-solid fa-pen"></i>';
+        tdActions.appendChild(editBtn);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-danger btn-sm';
+        delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+        delBtn.addEventListener('click', () => confirmDelete(e.id, e.name));
+        tdActions.appendChild(delBtn);
+      }
+
+      tr.append(tdId, tdName, tdCat, tdSerial, tdLoc, tdDate, tdStatus, tdActions);
+      tbody.appendChild(tr);
+    });
+  }
+
+  function setView(v) {
+    currentView = v;
+    document.getElementById('grid-view').style.display = v === 'grid' ? 'grid' : 'none';
+    document.getElementById('list-view').style.display = v === 'list' ? 'block' : 'none';
+    document.getElementById('btn-grid').classList.toggle('active', v === 'grid');
+    document.getElementById('btn-list').classList.toggle('active', v === 'list');
+  }
+  setView('list');
+
+  function confirmDelete(id, name) {
+    deleteId = id;
+    document.getElementById('del-modal-desc').textContent = `You are about to delete "${name}". This cannot be undone.`;
+    document.getElementById('del-modal').classList.add('open');
+  }
+  function closeModal() {
+    deleteId = null;
+    document.getElementById('del-modal').classList.remove('open');
+  }
+  document.getElementById('del-confirm-btn').addEventListener('click', async () => {
+    if (!deleteId) return;
+    try {
+      const r = await api(`/api/equipment/${deleteId}`, { method: 'DELETE' });
+      if (r && r.ok) {
+        allEquipment = allEquipment.filter(e => e.id !== deleteId);
+        applyFilters();
+        showAlert('Equipment deleted successfully.', 'success');
+      } else if (r) {
+        showAlert('Delete failed. Try again.', 'danger');
+      }
+    } catch (_) {
+      showAlert('Could not reach API.', 'danger');
+    }
+    closeModal();
+  });
+
+  function showAlert(msg, type) {
+    const a = document.getElementById('alert-area');
+    a.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = `alert alert-${type}`;
+    const ic = document.createElement('i');
+    ic.className = `fa-solid fa-circle-${type === 'success' ? 'check' : 'exclamation'}`;
+    const sp = document.createElement('span');
+    sp.textContent = msg;
+    box.append(ic, sp);
+    a.appendChild(box);
+    setTimeout(() => { a.innerHTML = ''; }, 4000);
+  }
+
+  loadEquipment();
+</script>
+<script src="animations.js"></script>
+</body>
+</html>

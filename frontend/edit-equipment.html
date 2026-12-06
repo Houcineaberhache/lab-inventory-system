@@ -1,0 +1,302 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Edit Equipment — Lab Inventory</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ========= SIDEBAR ========= -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🔬</div>
+    <div class="logo-text">LabInventory<span>Cloud Management</span></div>
+  </div>
+  <p class="nav-section-label">Menu</p>
+  <ul>
+    <li><a href="dashboard.html" class="nav-item"><i class="fa-solid fa-gauge-high"></i> Dashboard</a></li>
+    <li><a href="equipment-list.html" class="nav-item active"><i class="fa-solid fa-boxes-stacked"></i> Equipment</a></li>
+    <li data-admin-only><a href="add-equipment.html" class="nav-item"><i class="fa-solid fa-plus-circle"></i> Add Equipment</a></li>
+    <li><a href="analytics.html" class="nav-item"><i class="fa-solid fa-chart-bar"></i> Analytics</a></li>
+    <li data-admin-only><a href="users.html" class="nav-item"><i class="fa-solid fa-users-gear"></i> Gestion des utilisateurs</a></li>
+  </ul>
+  <p class="nav-section-label">General</p>
+  <ul>
+    <li><a href="#" class="nav-item"><i class="fa-solid fa-gear"></i> Settings</a></li>
+    <li><a href="#" class="nav-item"><i class="fa-solid fa-circle-question"></i> Help</a></li>
+    <li><a href="#" class="nav-item" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</a></li>
+  </ul>
+  <div class="sidebar-promo">
+    <h4>☁️ AWS Status</h4>
+    <p>Elastic Beanstalk &amp; RDS PostgreSQL running normally.</p>
+    <a href="https://console.aws.amazon.com" target="_blank" class="btn-promo">Open AWS Console</a>
+  </div>
+</aside>
+
+<!-- ========= MAIN ========= -->
+<div class="main-wrapper">
+  <header class="topbar">
+    <div class="topbar-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" placeholder="Search equipment…" />
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-actions">
+      <button class="topbar-icon-btn" title="Déconnexion" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i></button>
+      <div class="topbar-user">
+        <div class="avatar" id="nav-avatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="nav-username">…</div>
+          <div class="user-role" id="nav-userrole">…</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Edit Equipment</h1>
+        <p id="page-subtitle">Loading equipment information…</p>
+      </div>
+      <div class="page-header-actions">
+        <a href="equipment-list.html" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Back to List</a>
+      </div>
+    </div>
+
+    <div id="alert-area"></div>
+
+    <div id="access-denied" class="alert alert-danger" style="display:none;">
+      <i class="fa-solid fa-ban"></i> Accès refusé : droits insuffisants. Seul un administrateur peut modifier les informations d'un matériel.
+    </div>
+
+    <div style="font-size:.8rem;color:var(--text-light);margin-bottom:20px;">
+      <a href="dashboard.html" style="color:var(--purple-600);">Dashboard</a>
+      <span style="margin:0 8px;">›</span>
+      <a href="equipment-list.html" style="color:var(--purple-600);">Equipment</a>
+      <span style="margin:0 8px;">›</span>
+      <span id="breadcrumb-name">Edit</span>
+    </div>
+
+    <div id="loading" style="text-align:center;padding:60px;color:var(--text-light);">
+      <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+      <p style="margin-top:12px;">Loading equipment data…</p>
+    </div>
+
+    <form id="edit-form" style="display:none;" novalidate>
+      <div class="form-card">
+        <div class="form-card-header">
+          <h2><i class="fa-solid fa-pen" style="margin-right:8px;"></i>Edit Equipment — <span id="form-title">…</span></h2>
+          <p>Modify the fields below and save to update Amazon RDS PostgreSQL.</p>
+        </div>
+
+        <div class="form-card-body">
+
+          <div style="background:var(--purple-50);border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:16px 20px;margin-bottom:24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+            <i class="fa-solid fa-bolt" style="color:var(--purple-600);font-size:1.1rem;"></i>
+            <div style="flex:1;">
+              <div style="font-size:.82rem;font-weight:700;color:var(--text-dark);">Quick Status Change</div>
+              <div style="font-size:.75rem;color:var(--text-light);">Update status immediately without changing other fields.</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" style="background:#dcfce7;color:#16a34a;border:1px solid #bbf7d0;" onclick="quickStatus('Available')">✅ Available</button>
+              <button type="button" class="btn btn-sm" style="background:#dbeafe;color:#2563eb;border:1px solid #bfdbfe;" onclick="quickStatus('In Use')">🔵 In Use</button>
+              <button type="button" class="btn btn-sm" style="background:#fef9c3;color:#ca8a04;border:1px solid #fef08a;" onclick="quickStatus('Under Maintenance')">🟡 Maintenance</button>
+              <button type="button" class="btn btn-sm" style="background:#fee2e2;color:#dc2626;border:1px solid #fecaca;" onclick="quickStatus('Out of Service')">🔴 Out of Service</button>
+            </div>
+          </div>
+
+          <div style="font-size:.8rem;font-weight:700;color:var(--purple-700);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--purple-100);">
+            <i class="fa-solid fa-circle-info"></i> Basic Information
+          </div>
+
+          <div class="form-grid" style="margin-bottom:24px;">
+            <div class="form-group">
+              <label class="form-label">Equipment Name <span>*</span></label>
+              <input type="text" class="form-control" name="name" id="f-name" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Category <span>*</span></label>
+              <select class="form-control" name="category" id="f-category" required>
+                <option>Computer</option>
+                <option>Monitor</option>
+                <option>Printer</option>
+                <option>Projector</option>
+                <option>Scanner</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Serial Number <span>*</span></label>
+              <input type="text" class="form-control" name="serial_number" id="f-serial" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Status <span>*</span></label>
+              <select class="form-control" name="status" id="f-status" required>
+                <option value="Available">✅ Available</option>
+                <option value="In Use">🔵 In Use</option>
+                <option value="Under Maintenance">🟡 Under Maintenance</option>
+                <option value="Out of Service">🔴 Out of Service</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label class="form-label">Description</label>
+              <textarea class="form-control" name="description" id="f-desc"></textarea>
+            </div>
+          </div>
+
+          <div style="font-size:.8rem;font-weight:700;color:var(--purple-700);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--purple-100);">
+            <i class="fa-solid fa-location-dot"></i> Location &amp; Dates
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Laboratory Location</label>
+              <input type="text" class="form-control" name="location" id="f-location" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Purchase Date</label>
+              <input type="date" class="form-control" name="purchase_date" id="f-date" />
+            </div>
+          </div>
+
+        </div>
+
+        <div class="form-card-footer">
+          <a href="equipment-list.html" class="btn btn-outline"><i class="fa-solid fa-xmark"></i> Cancel</a>
+          <button type="submit" class="btn btn-primary" id="submit-btn">
+            <i class="fa-solid fa-floppy-disk"></i> Save Changes
+          </button>
+        </div>
+      </div>
+    </form>
+
+  </main>
+</div>
+
+<script src="auth.js"></script>
+<script>
+  const params = new URLSearchParams(location.search);
+  const equipId = params.get('id');
+
+  async function init() {
+    const user = await requireLogin();
+    if (!user) return;
+
+    if (user.role !== 'admin') {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('access-denied').style.display = 'flex';
+      return;
+    }
+
+    if (!equipId) {
+      document.getElementById('loading').innerHTML = `<div class="alert alert-danger"><i class="fa-solid fa-triangle-exclamation"></i> No equipment ID provided. <a href="equipment-list.html">Go back</a></div>`;
+      return;
+    }
+
+    await loadEquipment();
+  }
+
+  async function loadEquipment() {
+    try {
+      const r = await api(`/api/equipment/${encodeURIComponent(equipId)}`);
+      if (!r || !r.ok) throw new Error('Not found');
+      const e = await r.json();
+
+      document.getElementById('page-subtitle').textContent = `Editing: ${e.name}`;
+      document.getElementById('breadcrumb-name').textContent = e.name;
+      document.getElementById('form-title').textContent = e.name;
+
+      document.getElementById('f-name').value     = e.name;
+      document.getElementById('f-category').value = e.category;
+      document.getElementById('f-serial').value   = e.serial_number;
+      document.getElementById('f-status').value   = e.status;
+      document.getElementById('f-desc').value     = e.description || '';
+      document.getElementById('f-location').value = e.location    || '';
+      document.getElementById('f-date').value     = e.purchase_date ? e.purchase_date.substring(0, 10) : '';
+
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('edit-form').style.display = 'block';
+      if (window.revealVisibleCards) window.revealVisibleCards();
+    } catch (_) {
+      document.getElementById('loading').innerHTML =
+        `<div class="alert alert-danger"><i class="fa-solid fa-triangle-exclamation"></i> Equipment not found. <a href="equipment-list.html">Go back</a></div>`;
+    }
+  }
+
+  async function quickStatus(status) {
+    try {
+      const r = await api(`/api/equipment/${encodeURIComponent(equipId)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status }),
+      });
+      if (r && r.ok) {
+        document.getElementById('f-status').value = status;
+        showAlert(`Status updated to "${status}" in Amazon RDS PostgreSQL.`, 'success');
+      } else if (r) {
+        showAlert('Could not update status.', 'danger');
+      }
+    } catch (_) {
+      showAlert('Could not reach API.', 'danger');
+    }
+  }
+
+  document.getElementById('edit-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving…';
+
+    const payload = {
+      name:          document.getElementById('f-name').value.trim(),
+      category:      document.getElementById('f-category').value,
+      serial_number: document.getElementById('f-serial').value.trim(),
+      status:        document.getElementById('f-status').value,
+      description:   document.getElementById('f-desc').value.trim()     || null,
+      location:      document.getElementById('f-location').value.trim() || null,
+      purchase_date: document.getElementById('f-date').value            || null,
+    };
+
+    try {
+      const r = await api(`/api/equipment/${encodeURIComponent(equipId)}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+      if (r && r.ok) {
+        showAlert('Equipment updated successfully in Amazon RDS PostgreSQL!', 'success');
+        setTimeout(() => window.location.href = `equipment-detail.html?id=${encodeURIComponent(equipId)}`, 1500);
+      } else if (r) {
+        const err = await r.json().catch(() => ({}));
+        showAlert(`Error: ${err.detail || 'Update failed.'}`, 'danger');
+      }
+    } catch (_) {
+      showAlert('Could not reach API.', 'danger');
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save Changes';
+  });
+
+  function showAlert(msg, type) {
+    const a = document.getElementById('alert-area');
+    a.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = `alert alert-${type}`;
+    const ic = document.createElement('i');
+    ic.className = `fa-solid fa-circle-${type === 'success' ? 'check' : 'exclamation'}`;
+    const sp = document.createElement('span');
+    sp.textContent = msg;
+    box.append(ic, sp);
+    a.appendChild(box);
+    if (type === 'success') setTimeout(() => { a.innerHTML = ''; }, 4000);
+  }
+
+  init();
+</script>
+<script src="animations.js"></script>
+</body>
+</html>

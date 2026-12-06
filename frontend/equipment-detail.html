@@ -1,0 +1,378 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Equipment Details — Lab Inventory</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .modal-overlay { display:none;position:fixed;inset:0;background:rgba(30,27,75,.5);backdrop-filter:blur(4px);z-index:999;align-items:center;justify-content:center; }
+    .modal-overlay.open { display:flex; }
+    .modal-box { background:#fff;border-radius:var(--radius-md);padding:32px 28px;max-width:400px;width:90%;box-shadow:0 20px 60px rgba(109,40,217,.3);text-align:center; }
+    .modal-icon { font-size:2.5rem;margin-bottom:14px; }
+    .modal-title { font-size:1.1rem;font-weight:700;color:var(--text-dark);margin-bottom:8px; }
+    .modal-desc  { font-size:.85rem;color:var(--text-light);margin-bottom:24px; }
+    .modal-actions { display:flex;gap:10px;justify-content:center; }
+  </style>
+</head>
+<body>
+
+<!-- ========= SIDEBAR ========= -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🔬</div>
+    <div class="logo-text">LabInventory<span>Cloud Management</span></div>
+  </div>
+  <p class="nav-section-label">Menu</p>
+  <ul>
+    <li><a href="dashboard.html" class="nav-item"><i class="fa-solid fa-gauge-high"></i> Dashboard</a></li>
+    <li><a href="equipment-list.html" class="nav-item active"><i class="fa-solid fa-boxes-stacked"></i> Equipment</a></li>
+    <li data-admin-only><a href="add-equipment.html" class="nav-item"><i class="fa-solid fa-plus-circle"></i> Add Equipment</a></li>
+    <li><a href="analytics.html" class="nav-item"><i class="fa-solid fa-chart-bar"></i> Analytics</a></li>
+    <li data-admin-only><a href="users.html" class="nav-item"><i class="fa-solid fa-users-gear"></i> Gestion des utilisateurs</a></li>
+  </ul>
+  <p class="nav-section-label">General</p>
+  <ul>
+    <li><a href="#" class="nav-item"><i class="fa-solid fa-gear"></i> Settings</a></li>
+    <li><a href="#" class="nav-item"><i class="fa-solid fa-circle-question"></i> Help</a></li>
+    <li><a href="#" class="nav-item" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</a></li>
+  </ul>
+  <div class="sidebar-promo">
+    <h4>☁️ AWS Status</h4>
+    <p>Elastic Beanstalk &amp; RDS PostgreSQL running normally.</p>
+    <a href="https://console.aws.amazon.com" target="_blank" class="btn-promo">Open AWS Console</a>
+  </div>
+</aside>
+
+<!-- ========= MAIN ========= -->
+<div class="main-wrapper">
+  <header class="topbar">
+    <div class="topbar-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" placeholder="Search equipment…" />
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-actions">
+      <button class="topbar-icon-btn" title="Déconnexion" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i></button>
+      <div class="topbar-user">
+        <div class="avatar" id="nav-avatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="nav-username">…</div>
+          <div class="user-role" id="nav-userrole">…</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Equipment Details</h1>
+        <p id="page-subtitle">Loading…</p>
+      </div>
+      <div class="page-header-actions">
+        <a href="equipment-list.html" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Back</a>
+      </div>
+    </div>
+
+    <div style="font-size:.8rem;color:var(--text-light);margin-bottom:20px;">
+      <a href="dashboard.html" style="color:var(--purple-600);">Dashboard</a>
+      <span style="margin:0 8px;">›</span>
+      <a href="equipment-list.html" style="color:var(--purple-600);">Equipment</a>
+      <span style="margin:0 8px;">›</span>
+      <span id="breadcrumb-name">Details</span>
+    </div>
+
+    <div id="alert-area"></div>
+
+    <div id="loading" style="text-align:center;padding:60px;color:var(--text-light);">
+      <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+      <p style="margin-top:12px;">Loading equipment data…</p>
+    </div>
+
+    <div id="content" style="display:none;">
+
+      <div class="detail-hero">
+        <div class="detail-hero-icon" id="d-icon">🔬</div>
+        <div class="detail-hero-info">
+          <h2 id="d-name">—</h2>
+          <p id="d-cat-serial">—</p>
+          <div style="margin-top:10px;" id="d-status-badge"></div>
+        </div>
+        <div class="detail-hero-actions" data-admin-only>
+          <a href="#" id="edit-btn" class="btn btn-outline" style="color:#fff;border-color:rgba(255,255,255,.4);"><i class="fa-solid fa-pen"></i> Edit</a>
+          <button class="btn btn-danger" onclick="openDeleteModal()"><i class="fa-solid fa-trash"></i> Delete</button>
+        </div>
+      </div>
+
+      <div class="detail-grid">
+
+        <div>
+          <div class="detail-section" style="margin-bottom:20px;">
+            <h3><i class="fa-solid fa-circle-info"></i> Equipment Information</h3>
+            <div class="detail-row">
+              <div class="detail-row-label">ID</div>
+              <div class="detail-row-value" id="d-id">—</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-row-label">Name</div>
+              <div class="detail-row-value" id="d-name2">—</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-row-label">Category</div>
+              <div class="detail-row-value" id="d-category">—</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-row-label">Serial Number</div>
+              <div class="detail-row-value"><code id="d-serial" style="background:var(--purple-50);padding:3px 10px;border-radius:6px;font-size:.85rem;"></code></div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-row-label">Status</div>
+              <div class="detail-row-value" id="d-status2"></div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-row-label">Location</div>
+              <div class="detail-row-value" id="d-location">—</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-row-label">Purchase Date</div>
+              <div class="detail-row-value" id="d-purchase">—</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-row-label">Created At</div>
+              <div class="detail-row-value" id="d-created">—</div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3><i class="fa-solid fa-file-lines"></i> Description</h3>
+            <p id="d-desc" style="font-size:.88rem;color:var(--text-mid);line-height:1.6;">—</p>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:20px;">
+
+          <!-- Change Status: accessible aux Admin et Employés -->
+          <div class="detail-section">
+            <h3><i class="fa-solid fa-bolt"></i> Change Status</h3>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <button class="btn btn-sm" style="justify-content:flex-start;background:#dcfce7;color:#16a34a;border:1px solid #bbf7d0;" onclick="changeStatus('Available')">
+                <i class="fa-solid fa-circle-check"></i> Available
+              </button>
+              <button class="btn btn-sm" style="justify-content:flex-start;background:#dbeafe;color:#2563eb;border:1px solid #bfdbfe;" onclick="changeStatus('In Use')">
+                <i class="fa-solid fa-circle-dot"></i> In Use
+              </button>
+              <button class="btn btn-sm" style="justify-content:flex-start;background:#fef9c3;color:#ca8a04;border:1px solid #fef08a;" onclick="changeStatus('Under Maintenance')">
+                <i class="fa-solid fa-wrench"></i> Under Maintenance
+              </button>
+              <button class="btn btn-sm" style="justify-content:flex-start;background:#fee2e2;color:#dc2626;border:1px solid #fecaca;" onclick="changeStatus('Out of Service')">
+                <i class="fa-solid fa-circle-xmark"></i> Out of Service
+              </button>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3><i class="fa-solid fa-clock-rotate-left"></i> Status Timeline</h3>
+            <div class="status-timeline" id="timeline"></div>
+          </div>
+
+          <div class="detail-section">
+            <h3><i class="fa-brands fa-aws"></i> AWS Storage</h3>
+            <div style="font-size:.82rem;color:var(--text-mid);line-height:1.8;">
+              <p>✅ Stored in <strong>Amazon RDS for PostgreSQL</strong></p>
+              <p>✅ Hosted on <strong>AWS Elastic Beanstalk (EC2 t3.micro)</strong></p>
+              <p>✅ Data persists after redeployment</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Delete modal -->
+<div class="modal-overlay" id="del-modal">
+  <div class="modal-box">
+    <div class="modal-icon">🗑️</div>
+    <div class="modal-title">Delete Equipment?</div>
+    <div class="modal-desc" id="del-desc">This action cannot be undone. The record will be permanently removed from Amazon RDS PostgreSQL.</div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeDeleteModal()">Cancel</button>
+      <button class="btn btn-danger" id="del-confirm">Delete Permanently</button>
+    </div>
+  </div>
+</div>
+
+<script src="auth.js"></script>
+<script>
+  const params = new URLSearchParams(location.search);
+  const equipId = params.get('id');
+
+  const catIcons = { Computer:'🖥️', Monitor:'🖱️', Printer:'🖨️', Projector:'📽️', Scanner:'📠', Other:'🔧' };
+  const statusMap = { 'Available':'badge-available','In Use':'badge-inuse','Under Maintenance':'badge-maintenance','Out of Service':'badge-outofservice' };
+
+  function createStatusBadge(s) {
+    const span = document.createElement('span');
+    span.className = `badge ${statusMap[s] || ''}`;
+    span.textContent = s || '';
+    return span;
+  }
+  function fmtDate(d) { return d ? new Date(d).toLocaleDateString('en-GB') : '—'; }
+  function fmtDateTime(d) { return d ? new Date(d).toLocaleString() : '—'; }
+
+  async function init() {
+    const user = await requireLogin();
+    if (!user) return;
+
+    if (!equipId) {
+      document.getElementById('loading').innerHTML = `<div class="alert alert-danger">No equipment ID provided. <a href="equipment-list.html">Go back</a></div>`;
+      return;
+    }
+
+    await loadEquipment();
+  }
+
+  async function loadEquipment() {
+    try {
+      const r = await api(`/api/equipment/${encodeURIComponent(equipId)}`);
+      if (!r || !r.ok) throw new Error();
+      const e = await r.json();
+
+      document.getElementById('page-subtitle').textContent = `${e.category} — ${e.serial_number}`;
+      document.getElementById('breadcrumb-name').textContent = e.name;
+      document.getElementById('edit-btn').href = `edit-equipment.html?id=${encodeURIComponent(e.id)}`;
+
+      document.getElementById('d-icon').textContent = catIcons[e.category] || '🔬';
+      document.getElementById('d-name').textContent = e.name;
+      document.getElementById('d-cat-serial').textContent = `${e.category} · SN: ${e.serial_number}`;
+
+      const badgeHost1 = document.getElementById('d-status-badge');
+      badgeHost1.innerHTML = '';
+      badgeHost1.appendChild(createStatusBadge(e.status));
+
+      document.getElementById('d-id').textContent       = `#${e.id}`;
+      document.getElementById('d-name2').textContent    = e.name;
+      document.getElementById('d-category').textContent = e.category;
+      document.getElementById('d-serial').textContent   = e.serial_number;
+
+      const badgeHost2 = document.getElementById('d-status2');
+      badgeHost2.innerHTML = '';
+      badgeHost2.appendChild(createStatusBadge(e.status));
+
+      document.getElementById('d-location').textContent = e.location     || 'Not specified';
+      document.getElementById('d-purchase').textContent = fmtDate(e.purchase_date);
+      document.getElementById('d-created').textContent  = fmtDateTime(e.created_at);
+      document.getElementById('d-desc').textContent     = e.description  || 'No description provided.';
+
+      buildTimeline(e);
+
+      document.getElementById('loading').style.display  = 'none';
+      document.getElementById('content').style.display  = 'block';
+      if (window.revealVisibleCards) window.revealVisibleCards();
+    } catch (_) {
+      document.getElementById('loading').innerHTML =
+        `<div class="alert alert-danger">Equipment not found. <a href="equipment-list.html">Go back</a></div>`;
+    }
+  }
+
+  function buildTimeline(e) {
+    const statuses = ['Available', 'In Use', 'Under Maintenance', 'Out of Service'];
+    const idx = statuses.indexOf(e.status);
+    const tl = document.getElementById('timeline');
+    tl.innerHTML = `
+      <div class="timeline-item">
+        <div class="timeline-dot active"><i class="fa-solid fa-plus"></i></div>
+        <div class="timeline-content">
+          <div class="timeline-title">Equipment Added</div>
+          <div class="timeline-date">${new Date(e.created_at).toLocaleDateString()}</div>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot ${idx >= 0 ? 'active' : ''}"><i class="fa-solid fa-circle-check"></i></div>
+        <div class="timeline-content">
+          <div class="timeline-title">Status: Available</div>
+          <div class="timeline-date">${idx === 0 ? 'Current status' : ''}</div>
+        </div>
+      </div>
+      ${idx >= 1 ? `<div class="timeline-item">
+        <div class="timeline-dot active"><i class="fa-solid fa-circle-dot"></i></div>
+        <div class="timeline-content">
+          <div class="timeline-title">Status: In Use</div>
+          <div class="timeline-date">${idx === 1 ? 'Current status' : ''}</div>
+        </div>
+      </div>` : ''}
+      ${idx >= 2 ? `<div class="timeline-item">
+        <div class="timeline-dot active"><i class="fa-solid fa-wrench"></i></div>
+        <div class="timeline-content">
+          <div class="timeline-title">Status: Under Maintenance</div>
+          <div class="timeline-date">${idx === 2 ? 'Current status' : ''}</div>
+        </div>
+      </div>` : ''}
+      ${idx >= 3 ? `<div class="timeline-item">
+        <div class="timeline-dot active"><i class="fa-solid fa-circle-xmark"></i></div>
+        <div class="timeline-content">
+          <div class="timeline-title">Status: Out of Service</div>
+          <div class="timeline-date">Current status</div>
+        </div>
+      </div>` : ''}
+    `;
+  }
+
+  async function changeStatus(status) {
+    try {
+      const r = await api(`/api/equipment/${encodeURIComponent(equipId)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status }),
+      });
+      if (r && r.ok) {
+        showAlert(`Status updated to "${status}" in Amazon RDS PostgreSQL.`, 'success');
+        loadEquipment();
+      } else if (r) {
+        showAlert('Could not update status.', 'danger');
+      }
+    } catch (_) {
+      showAlert('Could not reach API.', 'danger');
+    }
+  }
+
+  function openDeleteModal()  { document.getElementById('del-modal').classList.add('open'); }
+  function closeDeleteModal() { document.getElementById('del-modal').classList.remove('open'); }
+
+  document.getElementById('del-confirm').addEventListener('click', async () => {
+    try {
+      const r = await api(`/api/equipment/${encodeURIComponent(equipId)}`, { method: 'DELETE' });
+      if (r && r.ok) {
+        window.location.href = 'equipment-list.html';
+      } else if (r) {
+        showAlert('Delete failed.', 'danger');
+        closeDeleteModal();
+      }
+    } catch (_) {
+      showAlert('Could not reach API.', 'danger');
+      closeDeleteModal();
+    }
+  });
+
+  function showAlert(msg, type) {
+    const a = document.getElementById('alert-area');
+    a.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = `alert alert-${type}`;
+    const ic = document.createElement('i');
+    ic.className = `fa-solid fa-circle-${type === 'success' ? 'check' : 'exclamation'}`;
+    const sp = document.createElement('span');
+    sp.textContent = msg;
+    box.append(ic, sp);
+    a.appendChild(box);
+    setTimeout(() => { a.innerHTML = ''; }, 4000);
+  }
+
+  init();
+</script>
+<script src="animations.js"></script>
+</body>
+</html>

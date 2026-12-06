@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestion des utilisateurs — LabInventory</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .users-layout {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 20px;
+      align-items: start;
+    }
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 20px;
+      font-size: .72rem;
+      font-weight: 700;
+    }
+    .role-admin    { background: var(--purple-100); color: var(--purple-800); }
+    .role-employee { background: #e0f2fe; color: #0369a1; }
+    .btn[disabled] {
+      opacity: .45;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+    @media (max-width: 1080px) {
+      .users-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ========= SIDEBAR ========= -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🔬</div>
+    <div class="logo-text">LabInventory<span>Cloud Management</span></div>
+  </div>
+  <p class="nav-section-label">Menu</p>
+  <ul>
+    <li><a href="dashboard.html" class="nav-item"><i class="fa-solid fa-gauge-high"></i> Dashboard</a></li>
+    <li><a href="equipment-list.html" class="nav-item"><i class="fa-solid fa-boxes-stacked"></i> Equipment</a></li>
+    <li data-admin-only><a href="add-equipment.html" class="nav-item"><i class="fa-solid fa-plus-circle"></i> Add Equipment</a></li>
+    <li><a href="analytics.html" class="nav-item"><i class="fa-solid fa-chart-bar"></i> Analytics</a></li>
+    <li data-admin-only><a href="users.html" class="nav-item active"><i class="fa-solid fa-users-gear"></i> Gestion des utilisateurs</a></li>
+  </ul>
+  <p class="nav-section-label">General</p>
+  <ul>
+    <li><a href="#" class="nav-item"><i class="fa-solid fa-gear"></i> Settings</a></li>
+    <li><a href="#" class="nav-item"><i class="fa-solid fa-circle-question"></i> Help</a></li>
+    <li><a href="#" class="nav-item" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</a></li>
+  </ul>
+  <div class="sidebar-promo">
+    <h4>☁️ AWS Status</h4>
+    <p>Elastic Beanstalk &amp; RDS PostgreSQL running normally.</p>
+    <a href="https://console.aws.amazon.com" target="_blank" class="btn-promo">Open AWS Console</a>
+  </div>
+</aside>
+
+<!-- ========= MAIN ========= -->
+<div class="main-wrapper">
+  <header class="topbar">
+    <div class="topbar-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" id="user-search" placeholder="Rechercher un utilisateur…" />
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-actions">
+      <button class="topbar-icon-btn" title="Déconnexion" data-logout-btn>
+        <i class="fa-solid fa-right-from-bracket"></i>
+      </button>
+      <div class="topbar-user">
+        <div class="avatar" id="nav-avatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="nav-username">…</div>
+          <div class="user-role" id="nav-userrole">…</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Gestion des utilisateurs</h1>
+        <p>Créer, consulter, désactiver ou réactiver les comptes du laboratoire.</p>
+      </div>
+      <div class="page-header-actions">
+        <a href="dashboard.html" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+      </div>
+    </div>
+
+    <div id="alert-area"></div>
+
+    <div id="access-denied" class="alert alert-danger" style="display:none;">
+      <i class="fa-solid fa-ban"></i> Accès refusé : cette page est réservée aux administrateurs.
+    </div>
+
+    <div id="users-workspace" class="users-layout" style="display:none;">
+      <!-- Users table -->
+      <div class="table-card">
+        <div class="table-card-header">
+          <div class="table-card-title"><i class="fa-solid fa-users" style="color:var(--purple-600);margin-right:8px;"></i>Comptes enregistrés</div>
+          <span id="users-count" style="font-size:.78rem;color:var(--text-light);">—</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th>Email</th>
+                <th>Rôle</th>
+                <th>Statut</th>
+                <th>Date de création</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody">
+              <tr>
+                <td colspan="6" style="text-align:center;padding:30px;color:var(--text-light);">
+                  <i class="fa-solid fa-spinner fa-spin"></i> Chargement…
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Create User Form -->
+      <div class="form-card">
+        <div class="form-card-header">
+          <h2><i class="fa-solid fa-user-plus" style="margin-right:8px;"></i>Nouvel utilisateur</h2>
+          <p>Créer un compte administrateur ou employé.</p>
+        </div>
+        <form id="create-user-form" novalidate>
+          <div class="form-card-body" style="display:flex;flex-direction:column;gap:16px;">
+            <div class="form-group">
+              <label class="form-label" for="u-username">Nom d'utilisateur <span>*</span></label>
+              <input type="text" id="u-username" class="form-control" minlength="3" maxlength="50" placeholder="3 à 50 caractères" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="u-email">Email <span>*</span></label>
+              <input type="email" id="u-email" class="form-control" placeholder="ex. sara@lab.com" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="u-password">Mot de passe <span>*</span></label>
+              <input type="password" id="u-password" class="form-control" minlength="8" placeholder="8 caractères minimum" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="u-role">Rôle <span>*</span></label>
+              <select id="u-role" class="form-control" required>
+                <option value="employee">employee (Employé)</option>
+                <option value="admin">admin (Administrateur)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-card-footer">
+            <button type="submit" class="btn btn-primary" id="create-btn" style="width:100%;justify-content:center;">
+              <i class="fa-solid fa-plus"></i> Créer le compte
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="auth.js"></script>
+<script>
+  let currentUser = null;
+  let allUsers = [];
+
+  function showAlert(msg, type) {
+    const area = document.getElementById('alert-area');
+    area.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = `alert alert-${type}`;
+    const icon = document.createElement('i');
+    icon.className = `fa-solid fa-circle-${type === 'success' ? 'check' : 'exclamation'}`;
+    const text = document.createElement('span');
+    text.textContent = msg;
+    box.appendChild(icon);
+    box.appendChild(text);
+    area.appendChild(box);
+    setTimeout(() => { area.innerHTML = ''; }, 5000);
+  }
+
+  function formatDate(iso) {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleDateString('fr-FR', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  }
+
+  function renderUsers(list) {
+    const tbody = document.getElementById('users-tbody');
+    const q = document.getElementById('user-search').value.trim().toLowerCase();
+    const filtered = q
+      ? list.filter((u) =>
+          (u.username || '').toLowerCase().includes(q) ||
+          (u.email || '').toLowerCase().includes(q)
+        )
+      : list;
+
+    document.getElementById('users-count').textContent = `${filtered.length} compte(s)`;
+    tbody.innerHTML = '';
+
+    if (filtered.length === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 6;
+      td.style.textAlign = 'center';
+      td.style.padding = '30px';
+      td.style.color = 'var(--text-light)';
+      td.textContent = 'Aucun utilisateur trouvé.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    filtered.forEach((u) => {
+      const tr = document.createElement('tr');
+
+      // Username
+      const tdName = document.createElement('td');
+      tdName.className = 'cell-name';
+      tdName.textContent = u.username;
+      if (currentUser && u.id === currentUser.id) {
+        const you = document.createElement('span');
+        you.textContent = ' (vous)';
+        you.style.fontSize = '.72rem';
+        you.style.color = 'var(--purple-600)';
+        tdName.appendChild(you);
+      }
+
+      // Email
+      const tdEmail = document.createElement('td');
+      tdEmail.textContent = u.email;
+
+      // Role
+      const tdRole = document.createElement('td');
+      const roleSpan = document.createElement('span');
+      roleSpan.className = `role-pill ${u.role === 'admin' ? 'role-admin' : 'role-employee'}`;
+      roleSpan.textContent = u.role;
+      tdRole.appendChild(roleSpan);
+
+      // Status
+      const tdStatus = document.createElement('td');
+      const statusSpan = document.createElement('span');
+      statusSpan.className = `badge ${u.is_active ? 'badge-available' : 'badge-outofservice'}`;
+      statusSpan.textContent = u.is_active ? 'Actif' : 'Désactivé';
+      tdStatus.appendChild(statusSpan);
+
+      // Created date
+      const tdDate = document.createElement('td');
+      tdDate.textContent = formatDate(u.created_at);
+
+      // Action button
+      const tdAction = document.createElement('td');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      if (u.is_active) {
+        btn.className = 'btn btn-danger btn-sm';
+        btn.textContent = 'Désactiver';
+        if (currentUser && u.id === currentUser.id) {
+          btn.disabled = true;
+          btn.title = 'Vous ne pouvez pas désactiver votre propre compte';
+        }
+        btn.addEventListener('click', () => toggleUserStatus(u.id, false));
+      } else {
+        btn.className = 'btn btn-primary btn-sm';
+        btn.textContent = 'Réactiver';
+        btn.addEventListener('click', () => toggleUserStatus(u.id, true));
+      }
+      tdAction.appendChild(btn);
+
+      tr.appendChild(tdName);
+      tr.appendChild(tdEmail);
+      tr.appendChild(tdRole);
+      tr.appendChild(tdStatus);
+      tr.appendChild(tdDate);
+      tr.appendChild(tdAction);
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function loadUsers() {
+    const res = await api('/api/users');
+    if (!res) return;
+    if (!res.ok) {
+      showAlert('Impossible de charger la liste des utilisateurs.', 'danger');
+      return;
+    }
+    allUsers = await res.json();
+    renderUsers(allUsers);
+  }
+
+  async function toggleUserStatus(userId, activate) {
+    const endpoint = activate
+      ? `/api/users/${userId}/activate`
+      : `/api/users/${userId}/deactivate`;
+
+    const res = await api(endpoint, { method: 'PATCH' });
+    if (!res) return;
+
+    if (res.ok) {
+      showAlert(
+        activate ? 'Compte réactivé avec succès.' : 'Compte désactivé avec succès.',
+        'success'
+      );
+      await loadUsers();
+      return;
+    }
+
+    if (res.status === 400) {
+      showAlert('Vous ne pouvez pas désactiver votre propre compte', 'danger');
+    } else if (res.status === 404) {
+      showAlert('Utilisateur introuvable.', 'danger');
+    } else {
+      showAlert('Erreur lors de la mise à jour du compte.', 'danger');
+    }
+  }
+
+  document.getElementById('user-search').addEventListener('input', () => {
+    renderUsers(allUsers);
+  });
+
+  document.getElementById('create-user-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('u-username').value.trim();
+    const email    = document.getElementById('u-email').value.trim();
+    const password = document.getElementById('u-password').value;
+    const role     = document.getElementById('u-role').value;
+
+    // Client-side validation matching backend constraints
+    if (username.length < 3 || username.length > 50 || !email || password.length < 8) {
+      showAlert('Données invalides', 'danger');
+      return;
+    }
+
+    const btn = document.getElementById('create-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Création…';
+
+    try {
+      const res = await api('/api/users', {
+        method: 'POST',
+        body: JSON.stringify({ username, email, password, role }),
+      });
+
+      if (res) {
+        if (res.status === 201 || res.ok) {
+          showAlert(`Compte "${username}" créé avec succès.`, 'success');
+          document.getElementById('create-user-form').reset();
+          await loadUsers();
+        } else if (res.status === 409) {
+          showAlert('Ce nom ou cet email existe déjà', 'danger');
+        } else if (res.status === 422) {
+          showAlert('Données invalides', 'danger');
+        } else {
+          showAlert('Erreur lors de la création du compte.', 'danger');
+        }
+      }
+    } catch (_) {
+      showAlert('Impossible de joindre le serveur.', 'danger');
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-plus"></i> Créer le compte';
+  });
+
+  (async function init() {
+    try {
+      currentUser = await requireLogin();
+    } catch (_) {
+      showAlert("Impossible de joindre l'API (/api/auth/me). Lancez le backend FastAPI et ouvrez http://127.0.0.1:8000/users.html", 'warning');
+      return;
+    }
+    if (!currentUser) {
+      showAlert("Session non vérifiée ou backend FastAPI non démarré (ouvrez http://127.0.0.1:8000/login.html).", 'warning');
+      return;
+    }
+
+    if (currentUser.role !== 'admin') {
+      document.getElementById('access-denied').style.display = 'flex';
+      return;
+    }
+
+    document.getElementById('users-workspace').style.display = 'grid';
+    if (window.revealVisibleCards) window.revealVisibleCards();
+    await loadUsers();
+  })();
+</script>
+<script src="animations.js"></script>
+</body>
+</html>
