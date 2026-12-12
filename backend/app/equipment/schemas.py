@@ -94,3 +94,5 @@ class Stats(BaseModel):
     out_of_service: int
     total_equipment: int      # long names kept for the API docs / compatibility
     under_maintenance: int
+    by_category: dict[str, int]
+    by_location: dict[str, int]

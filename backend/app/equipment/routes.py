@@ -5,7 +5,7 @@ Rights (from the spec, "to be confirmed by the team"):
   employee -> read + change status only
 """
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -64,12 +64,24 @@ def stats(db: Session = Depends(get_db), _: User = Depends(get_current_user)):
     counts = dict(db.execute(select(Equipment.status, func.count()).group_by(Equipment.status)).all())
     total = sum(counts.values())
     maint = counts.get("Under Maintenance", 0)
+    by_category = dict(
+        db.execute(select(Equipment.category, func.count()).group_by(Equipment.category)).all()
+    )
+    loc_label = case(
+        (or_(Equipment.location.is_(None), Equipment.location == ""), "Unknown"),
+        else_=Equipment.location,
+    )
+    by_location = dict(
+        db.execute(select(loc_label, func.count()).group_by(loc_label)).all()
+    )
     return Stats(
         total=total, total_equipment=total,
         available=counts.get("Available", 0),
         in_use=counts.get("In Use", 0),
         maintenance=maint, under_maintenance=maint,
         out_of_service=counts.get("Out of Service", 0),
+        by_category=by_category,
+        by_location=by_location,
     )
 
 
