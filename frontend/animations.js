@@ -312,9 +312,12 @@
     // Watch for content changes via MutationObserver
     els.forEach(el => {
       const mo = new MutationObserver(() => {
+        if (el._counting) return;
         const raw = el.textContent.trim();
         const num = parseInt(raw, 10);
-        if (isNaN(num) || num <= 0 || el._counting) return;
+        if (isNaN(num) || num <= 0) return;
+        if (el.dataset.countedValue === String(num)) return;
+        el.dataset.countedValue = String(num);
         el._counting = true;
         animateCount(el, 0, num, 600);
       });
@@ -335,9 +338,7 @@
         requestAnimationFrame(step);
       } else {
         el.textContent = to;
-        el.classList.add('anim-pop');
-        el._counting = false;
-        setTimeout(() => el.classList.remove('anim-pop'), 450);
+        setTimeout(() => { el._counting = false; }, 0);
       }
     };
     requestAnimationFrame(step);
