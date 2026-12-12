@@ -1,6 +1,7 @@
-fastapi
-uvicorn
-sqlalchemy
-psycopg2-binary
-argon2-cffi
-PyJWT
+fastapi>=0.110
+uvicorn>=0.29
+sqlalchemy>=2.0
+psycopg2-binary>=2.9
+argon2-cffi>=23.1
+PyJWT>=2.8
+python-dotenv>=1.0
