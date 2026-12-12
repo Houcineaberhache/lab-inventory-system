@@ -1,0 +1,295 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Add Equipment — Lab Inventory</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ========= SIDEBAR ========= -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🔬</div>
+    <div class="logo-text">LabInventory<span>Cloud Management</span></div>
+  </div>
+  <p class="nav-section-label">Menu</p>
+  <ul>
+    <li><a href="dashboard.html" class="nav-item"><i class="fa-solid fa-gauge-high"></i> Dashboard</a></li>
+    <li><a href="equipment-list.html" class="nav-item"><i class="fa-solid fa-boxes-stacked"></i> Equipment</a></li>
+    <li data-admin-only><a href="add-equipment.html" class="nav-item active"><i class="fa-solid fa-plus-circle"></i> Add Equipment</a></li>
+    <li><a href="analytics.html" class="nav-item"><i class="fa-solid fa-chart-bar"></i> Analytics</a></li>
+    <li data-admin-only><a href="users.html" class="nav-item"><i class="fa-solid fa-users-gear"></i> Gestion des utilisateurs</a></li>
+  </ul>
+  <p class="nav-section-label">General</p>
+  <ul>
+    <li><a href="#" class="nav-item"><i class="fa-solid fa-gear"></i> Settings</a></li>
+    <li><a href="#" class="nav-item"><i class="fa-solid fa-circle-question"></i> Help</a></li>
+    <li><a href="#" class="nav-item" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</a></li>
+  </ul>
+  <div class="sidebar-promo">
+    <h4>☁️ AWS Status</h4>
+    <p>Elastic Beanstalk &amp; RDS PostgreSQL running normally.</p>
+    <a href="https://console.aws.amazon.com" target="_blank" class="btn-promo">Open AWS Console</a>
+  </div>
+</aside>
+
+<!-- ========= MAIN ========= -->
+<div class="main-wrapper">
+  <header class="topbar">
+    <div class="topbar-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" placeholder="Search equipment…" />
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-actions">
+      <button class="topbar-icon-btn" title="Déconnexion" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i></button>
+      <div class="topbar-user">
+        <div class="avatar" id="nav-avatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="nav-username">…</div>
+          <div class="user-role" id="nav-userrole">…</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Add Equipment</h1>
+        <p>Register new laboratory equipment to the inventory.</p>
+      </div>
+      <div class="page-header-actions">
+        <a href="equipment-list.html" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Back to List</a>
+      </div>
+    </div>
+
+    <div id="alert-area"></div>
+
+    <div id="access-denied" class="alert alert-danger" style="display:none;">
+      <i class="fa-solid fa-ban"></i> Accès refusé : droits insuffisants. Seul un administrateur peut ajouter du matériel.
+    </div>
+
+    <div id="add-workspace" style="display:none;">
+      <div style="font-size:.8rem;color:var(--text-light);margin-bottom:20px;">
+        <a href="dashboard.html" style="color:var(--purple-600);">Dashboard</a>
+        <span style="margin:0 8px;">›</span>
+        <a href="equipment-list.html" style="color:var(--purple-600);">Equipment</a>
+        <span style="margin:0 8px;">›</span>
+        <span>Add Equipment</span>
+      </div>
+
+      <form id="add-form" novalidate>
+        <div class="form-card">
+          <div class="form-card-header">
+            <h2><i class="fa-solid fa-plus-circle" style="margin-right:8px;"></i>New Equipment Registration</h2>
+            <p>Fill in the details below. All fields marked with * are required.</p>
+          </div>
+
+          <div class="form-card-body">
+
+            <div style="font-size:.8rem;font-weight:700;color:var(--purple-700);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--purple-100);">
+              <i class="fa-solid fa-circle-info"></i> Basic Information
+            </div>
+
+            <div class="form-grid" style="margin-bottom:24px;">
+              <div class="form-group">
+                <label class="form-label">Equipment Name <span>*</span></label>
+                <input type="text" class="form-control" name="name" id="f-name" placeholder="e.g. Dell OptiPlex 7090" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Category <span>*</span></label>
+                <select class="form-control" name="category" id="f-category" required>
+                  <option value="">— Select category —</option>
+                  <option>Computer</option>
+                  <option>Monitor</option>
+                  <option>Printer</option>
+                  <option>Projector</option>
+                  <option>Scanner</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Serial Number <span>*</span></label>
+                <input type="text" class="form-control" name="serial_number" id="f-serial" placeholder="e.g. PC-2024-001" required />
+                <span style="font-size:.72rem;color:var(--text-light);">Must be unique across the inventory.</span>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Initial Status <span>*</span></label>
+                <select class="form-control" name="status" id="f-status" required>
+                  <option value="Available">✅ Available</option>
+                  <option value="In Use">🔵 In Use</option>
+                  <option value="Under Maintenance">🟡 Under Maintenance</option>
+                  <option value="Out of Service">🔴 Out of Service</option>
+                </select>
+              </div>
+              <div class="form-group full">
+                <label class="form-label">Description</label>
+                <textarea class="form-control" name="description" id="f-desc" placeholder="Optional description of the equipment, model, specs…"></textarea>
+              </div>
+            </div>
+
+            <div style="font-size:.8rem;font-weight:700;color:var(--purple-700);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--purple-100);">
+              <i class="fa-solid fa-location-dot"></i> Location &amp; Dates
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Laboratory Location</label>
+                <input type="text" class="form-control" name="location" id="f-location" placeholder="e.g. Lab A — Room 201" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Purchase Date</label>
+                <input type="date" class="form-control" name="purchase_date" id="f-date" />
+              </div>
+            </div>
+
+          </div>
+
+          <div class="form-card-footer">
+            <button type="button" class="btn btn-outline" onclick="resetForm()">
+              <i class="fa-solid fa-rotate-left"></i> Reset
+            </button>
+            <button type="submit" class="btn btn-primary" id="submit-btn">
+              <i class="fa-solid fa-floppy-disk"></i> Save to Amazon RDS
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Live Preview -->
+      <div style="margin-top:24px;">
+        <div class="form-card">
+          <div class="form-card-body">
+            <div style="font-size:.8rem;font-weight:700;color:var(--purple-700);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px;">
+              <i class="fa-solid fa-eye"></i> Live Preview
+            </div>
+            <div class="equip-card" style="max-width:280px;">
+              <div class="equip-card-header">
+                <div class="equip-icon" id="prev-icon">🔬</div>
+              </div>
+              <div class="equip-card-name" id="prev-name">Equipment Name</div>
+              <div class="equip-card-cat"  id="prev-cat">Category</div>
+              <div class="equip-card-info">
+                <div class="equip-info-row"><i class="fa-solid fa-barcode"></i> <span id="prev-serial">Serial #</span></div>
+                <div class="equip-info-row"><i class="fa-solid fa-location-dot"></i> <span id="prev-loc">Location</span></div>
+              </div>
+              <span id="prev-status" class="badge badge-available">Available</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="auth.js"></script>
+<script>
+  const catIcons = { Computer:'🖥️', Monitor:'🖱️', Printer:'🖨️', Projector:'📽️', Scanner:'📠', Other:'🔧' };
+  const statusMap = { 'Available':'badge-available','In Use':'badge-inuse','Under Maintenance':'badge-maintenance','Out of Service':'badge-outofservice' };
+
+  function updatePreview() {
+    document.getElementById('prev-name').textContent   = document.getElementById('f-name').value     || 'Equipment Name';
+    document.getElementById('prev-cat').textContent    = document.getElementById('f-category').value || 'Category';
+    document.getElementById('prev-serial').textContent = document.getElementById('f-serial').value   || 'Serial #';
+    document.getElementById('prev-loc').textContent    = document.getElementById('f-location').value || 'Location';
+    document.getElementById('prev-icon').textContent   = catIcons[document.getElementById('f-category').value] || '🔬';
+
+    const st = document.getElementById('f-status').value;
+    const el = document.getElementById('prev-status');
+    el.className = `badge ${statusMap[st] || 'badge-available'}`;
+    el.textContent = st || 'Available';
+  }
+
+  ['f-name','f-category','f-serial','f-location','f-status'].forEach(id =>
+    document.getElementById(id).addEventListener('input', updatePreview));
+
+  function resetForm() { document.getElementById('add-form').reset(); updatePreview(); }
+
+  document.getElementById('add-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving…';
+
+    const payload = {
+      name:          document.getElementById('f-name').value.trim(),
+      category:      document.getElementById('f-category').value,
+      serial_number: document.getElementById('f-serial').value.trim(),
+      status:        document.getElementById('f-status').value,
+      description:   document.getElementById('f-desc').value.trim() || null,
+      location:      document.getElementById('f-location').value.trim() || null,
+      purchase_date: document.getElementById('f-date').value || null,
+    };
+
+    if (!payload.name || !payload.category || !payload.serial_number) {
+      showAlert('Please fill in all required fields (Name, Category, Serial Number).', 'danger');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save to Amazon RDS';
+      return;
+    }
+
+    try {
+      const r = await api('/api/equipment', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      if (r && r.ok) {
+        const created = await r.json();
+        showAlert(`Equipment "${created.name}" saved successfully to Amazon RDS PostgreSQL!`, 'success');
+        resetForm();
+        setTimeout(() => window.location.href = 'equipment-list.html', 1800);
+      } else if (r) {
+        const err = await r.json().catch(() => ({}));
+        showAlert(`Error: ${err.detail || 'Could not save. Check serial number uniqueness.'}`, 'danger');
+      }
+    } catch (_) {
+      showAlert('Could not reach the API. Make sure the FastAPI backend is running.', 'danger');
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save to Amazon RDS';
+  });
+
+  function showAlert(msg, type) {
+    const a = document.getElementById('alert-area');
+    a.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = `alert alert-${type}`;
+    const ic = document.createElement('i');
+    ic.className = `fa-solid fa-circle-${type === 'success' ? 'check' : 'exclamation'}`;
+    const sp = document.createElement('span');
+    sp.textContent = msg;
+    box.append(ic, sp);
+    a.appendChild(box);
+    if (type === 'success') setTimeout(() => { a.innerHTML = ''; }, 5000);
+  }
+
+  (async function init() {
+    let user = null;
+    try {
+      user = await requireLogin();
+    } catch (_) {
+      showAlert("Impossible de joindre l'API (/api/auth/me). Lancez le backend FastAPI et ouvrez http://127.0.0.1:8000/add-equipment.html", 'warning');
+      return;
+    }
+    if (!user) {
+      showAlert("Session non vérifiée ou backend FastAPI non démarré (ouvrez http://127.0.0.1:8000/login.html).", 'warning');
+      return;
+    }
+    if (user.role !== 'admin') {
+      document.getElementById('access-denied').style.display = 'flex';
+      return;
+    }
+    document.getElementById('add-workspace').style.display = 'block';
+    if (window.revealVisibleCards) window.revealVisibleCards();
+  })();
+</script>
+<script src="animations.js"></script>
+</body>
+</html>

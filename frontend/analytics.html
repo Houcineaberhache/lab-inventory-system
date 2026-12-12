@@ -1,0 +1,1245 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Analytics — Lab Inventory</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    /* ══════════════════════════════════════════
+       ANALYTICS-SPECIFIC STYLES
+    ══════════════════════════════════════════ */
+
+    /* KPI row */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: var(--transition);
+    }
+    .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+    .kpi-icon {
+      width: 46px; height: 46px;
+      border-radius: 12px;
+      display: grid; place-items: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+    .kpi-icon.purple { background: var(--purple-100); color: var(--purple-700); }
+    .kpi-icon.green  { background: #dcfce7; color: #16a34a; }
+    .kpi-icon.blue   { background: #dbeafe; color: #2563eb; }
+    .kpi-icon.yellow { background: #fef9c3; color: #ca8a04; }
+    .kpi-icon.red    { background: #fee2e2; color: #dc2626; }
+    .kpi-label { font-size: .68rem; font-weight: 600; color: var(--text-light); text-transform: uppercase; letter-spacing: .07em; }
+    .kpi-value { font-size: 1.6rem; font-weight: 800; color: var(--text-dark); line-height: 1.1; }
+    .kpi-sub   { font-size: .7rem; color: var(--text-light); margin-top: 2px; }
+    .kpi-pct   { font-size: .7rem; font-weight: 700; color: #16a34a; }
+    .kpi-pct.red { color: #dc2626; }
+
+    /* 2 and 3-column layouts */
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr;   gap: 20px; margin-bottom: 20px; }
+    .row-3 { display: grid; grid-template-columns: 2fr 1fr;   gap: 20px; margin-bottom: 20px; }
+    .row-32{ display: grid; grid-template-columns: 1fr 1.3fr; gap: 20px; margin-bottom: 20px; }
+    .col   { display: flex; flex-direction: column; gap: 20px; }
+
+    /* Progress bars */
+    .prog-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 0; border-bottom: 1px solid var(--border);
+    }
+    .prog-row:last-child { border-bottom: none; }
+    .prog-label { font-size: .78rem; font-weight: 600; color: var(--text-dark); flex: 0 0 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .prog-track { flex: 1; height: 8px; background: var(--purple-100); border-radius: 4px; overflow: hidden; }
+    .prog-fill  { height: 100%; border-radius: 4px; transition: width .7s cubic-bezier(.4,0,.2,1); }
+    .prog-num   { font-size: .78rem; font-weight: 700; color: var(--purple-700); min-width: 24px; text-align: right; }
+    .prog-pct   { font-size: .72rem; color: var(--text-light); min-width: 36px; text-align: right; }
+
+    /* ── HEATMAP FIX ─────────────────────────── */
+    .heatmap-outer {
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .heatmap-wrap {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      min-width: fit-content;
+    }
+    .heatmap-days {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-top: 22px;   /* align with week labels */
+      flex-shrink: 0;
+    }
+    .heatmap-days span {
+      height: 14px;
+      line-height: 14px;
+      font-size: .65rem;
+      color: var(--text-light);
+      white-space: nowrap;
+    }
+    .heatmap-cols {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .heatmap-week-labels {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+    .heatmap-week-label {
+      width: 14px;
+      font-size: .6rem;
+      color: var(--text-light);
+      text-align: center;
+      white-space: nowrap;
+    }
+    .heatmap-grid-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .heatmap-row {
+      display: flex;
+      gap: 4px;
+    }
+    .hcell {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      background: var(--purple-100);
+      cursor: pointer;
+      transition: transform .15s, opacity .15s;
+      position: relative;
+    }
+    .hcell:hover { transform: scale(1.4); z-index: 5; }
+    .hcell[data-v="1"] { background: #c4b5fd; }
+    .hcell[data-v="2"] { background: #a78bfa; }
+    .hcell[data-v="3"] { background: #8b5cf6; }
+    .hcell[data-v="4"] { background: #7c3aed; }
+    .hcell[data-v="5"] { background: #5b21b6; }
+
+    /* Donut */
+    .donut-legend { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .donut-legend-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 0; border-bottom: 1px solid var(--border);
+    }
+    .donut-legend-row:last-child { border-bottom: none; }
+    .dl-dot  { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+    .dl-name { font-size: .79rem; font-weight: 600; color: var(--text-dark); flex: 1; }
+    .dl-cnt  { font-size: .79rem; font-weight: 700; color: var(--text-dark); }
+    .dl-pct  { font-size: .72rem; color: var(--text-light); min-width: 36px; text-align: right; }
+
+    /* Gauge */
+    .gauge-wrap { display: flex; flex-direction: column; align-items: center; }
+    .gauge-stats { display: flex; gap: 24px; margin-top: 10px; text-align: center; }
+    .gauge-stat-label { font-size: .68rem; color: var(--text-light); text-transform: uppercase; letter-spacing: .07em; }
+    .gauge-stat-val   { font-size: 1.15rem; font-weight: 800; }
+
+    /* Stacked bar */
+    .stacked-bar-wrap { display: flex; height: 24px; border-radius: 12px; overflow: hidden; gap: 2px; }
+    .stacked-seg { height: 100%; transition: width .7s ease; display: flex; align-items: center; justify-content: center; font-size: .65rem; font-weight: 700; color: #fff; min-width: 0; overflow: hidden; }
+
+    /* Cloud insights panel */
+    .insight-card {
+      background: var(--grad-hero);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      color: #fff;
+      margin-bottom: 20px;
+    }
+    .insight-title { font-size: 1rem; font-weight: 700; margin-bottom: 16px; }
+    .insight-grid  { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
+    .insight-item  { background: rgba(255,255,255,.12); border-radius: var(--radius-sm); padding: 14px; }
+    .insight-item-label { font-size: .7rem; opacity: .75; text-transform: uppercase; letter-spacing: .07em; }
+    .insight-item-value { font-size: 1.3rem; font-weight: 800; margin-top: 4px; }
+    .insight-item-sub   { font-size: .7rem; opacity: .7; margin-top: 2px; }
+
+    /* Tooltip */
+    .htip {
+      position: fixed;
+      background: #1e1b4b;
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: .72rem;
+      pointer-events: none;
+      z-index: 999;
+      display: none;
+      white-space: nowrap;
+    }
+
+    /* Print */
+    @media print {
+      .sidebar, .topbar, .page-header-actions { display: none !important; }
+      .main-wrapper { margin-left: 0 !important; }
+    }
+
+    /* Responsive */
+    @media (max-width: 1150px) {
+      .kpi-row { grid-template-columns: repeat(3,1fr); }
+      .row-3, .row-32 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 800px) {
+      .kpi-row { grid-template-columns: repeat(2,1fr); }
+      .row-2   { grid-template-columns: 1fr; }
+      .insight-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 500px) {
+      .kpi-row { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════ SIDEBAR ═══════════ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🔬</div>
+    <div class="logo-text">LabInventory<span>Cloud Management</span></div>
+  </div>
+
+  <p class="nav-section-label">Menu</p>
+  <ul>
+    <li><a href="dashboard.html"      class="nav-item"><i class="fa-solid fa-gauge-high"></i> Dashboard</a></li>
+    <li><a href="equipment-list.html" class="nav-item"><i class="fa-solid fa-boxes-stacked"></i> Equipment</a></li>
+    <li data-admin-only><a href="add-equipment.html"  class="nav-item"><i class="fa-solid fa-plus-circle"></i> Add Equipment</a></li>
+    <li><a href="analytics.html"      class="nav-item active"><i class="fa-solid fa-chart-bar"></i> Analytics</a></li>
+    <li data-admin-only><a href="users.html"          class="nav-item"><i class="fa-solid fa-users-gear"></i> Gestion des utilisateurs</a></li>
+  </ul>
+
+  <p class="nav-section-label">General</p>
+  <ul>
+    <li><a href="#" class="nav-item"><i class="fa-solid fa-gear"></i> Settings</a></li>
+    <li><a href="#" class="nav-item"><i class="fa-solid fa-circle-question"></i> Help</a></li>
+    <li><a href="#" class="nav-item" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</a></li>
+  </ul>
+
+  <div class="sidebar-promo">
+    <h4>☁️ AWS Status</h4>
+    <p>Elastic Beanstalk &amp; RDS PostgreSQL running normally.</p>
+    <a href="https://console.aws.amazon.com" target="_blank" class="btn-promo">Open AWS Console</a>
+  </div>
+</aside>
+
+<!-- ═══════════ MAIN ═══════════ -->
+<div class="main-wrapper">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" placeholder="Search equipment…"/>
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-actions">
+      <button class="topbar-icon-btn" title="Refresh" onclick="loadAnalytics()">
+        <i class="fa-solid fa-rotate"></i>
+      </button>
+      <button class="topbar-icon-btn" title="Export CSV" onclick="exportCSV()">
+        <i class="fa-solid fa-download"></i>
+      </button>
+      <button class="topbar-icon-btn" title="Print report" onclick="window.print()">
+        <i class="fa-solid fa-print"></i>
+      </button>
+      <button class="topbar-icon-btn" title="Déconnexion" data-logout-btn>
+        <i class="fa-solid fa-right-from-bracket"></i>
+      </button>
+      <div class="topbar-user">
+        <div class="avatar" id="nav-avatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="nav-username">…</div>
+          <div class="user-role" id="nav-userrole">…</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <!-- Page header -->
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Analytics</h1>
+        <p>Visual insights into your laboratory equipment inventory.</p>
+      </div>
+      <div class="page-header-actions">
+        <button class="btn btn-outline" onclick="loadAnalytics()">
+          <i class="fa-solid fa-rotate"></i> Refresh
+        </button>
+        <button class="btn btn-primary" onclick="exportCSV()">
+          <i class="fa-solid fa-download"></i> Export CSV
+        </button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         KPI ROW (5 cards)
+    ══════════════════════════════════════ -->
+    <div class="kpi-row">
+      <!-- Total -->
+      <div class="kpi-card">
+        <div class="kpi-icon purple"><i class="fa-solid fa-boxes-stacked"></i></div>
+        <div>
+          <div class="kpi-label">Total Items</div>
+          <div class="kpi-value" id="k-total">—</div>
+          <div class="kpi-sub">registered equipment</div>
+        </div>
+      </div>
+      <!-- Available -->
+      <div class="kpi-card">
+        <div class="kpi-icon green"><i class="fa-solid fa-circle-check"></i></div>
+        <div>
+          <div class="kpi-label">Available</div>
+          <div class="kpi-value" id="k-available">—</div>
+          <div class="kpi-pct" id="k-available-pct">—% of total</div>
+        </div>
+      </div>
+      <!-- In Use -->
+      <div class="kpi-card">
+        <div class="kpi-icon blue"><i class="fa-solid fa-circle-dot"></i></div>
+        <div>
+          <div class="kpi-label">In Use</div>
+          <div class="kpi-value" id="k-inuse">—</div>
+          <div class="kpi-pct" id="k-inuse-pct">—% deployed</div>
+        </div>
+      </div>
+      <!-- Maintenance -->
+      <div class="kpi-card">
+        <div class="kpi-icon yellow"><i class="fa-solid fa-wrench"></i></div>
+        <div>
+          <div class="kpi-label">Maintenance</div>
+          <div class="kpi-value" id="k-maint">—</div>
+          <div class="kpi-pct red" id="k-maint-pct">—% needs attention</div>
+        </div>
+      </div>
+      <!-- Out of service -->
+      <div class="kpi-card">
+        <div class="kpi-icon red"><i class="fa-solid fa-circle-xmark"></i></div>
+        <div>
+          <div class="kpi-label">Out of Service</div>
+          <div class="kpi-value" id="k-oos">—</div>
+          <div class="kpi-pct red" id="k-oos-pct">—% offline</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         ROW 1 — Area chart (wide) + Donut
+    ══════════════════════════════════════ -->
+    <div class="row-3">
+
+      <!-- Area chart -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">
+              <i class="fa-solid fa-chart-area" style="color:var(--purple-600);margin-right:6px;"></i>
+              Weekly Status Trend
+            </div>
+            <div class="chart-card-sub">Simulated equipment availability over the past 6 days</div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="animateAreaChart()">
+            <i class="fa-solid fa-play"></i> Replay
+          </button>
+        </div>
+
+        <svg id="area-svg" viewBox="0 0 580 190" style="width:100%;height:190px;">
+          <defs>
+            <linearGradient id="ag1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%"   stop-color="#7c3aed" stop-opacity=".45"/>
+              <stop offset="100%" stop-color="#7c3aed" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="ag2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%"   stop-color="#a855f7" stop-opacity=".3"/>
+              <stop offset="100%" stop-color="#a855f7" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="ag3" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%"   stop-color="#f59e0b" stop-opacity=".3"/>
+              <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- grid -->
+          <line x1="48" y1="20"  x2="560" y2="20"  stroke="#ede9fe" stroke-width="1"/>
+          <line x1="48" y1="58"  x2="560" y2="58"  stroke="#ede9fe" stroke-width="1"/>
+          <line x1="48" y1="96"  x2="560" y2="96"  stroke="#ede9fe" stroke-width="1"/>
+          <line x1="48" y1="134" x2="560" y2="134" stroke="#ede9fe" stroke-width="1"/>
+          <line x1="48" y1="162" x2="560" y2="162" stroke="#ede9fe" stroke-width="1"/>
+          <!-- Y labels -->
+          <text x="40" y="23"  text-anchor="end" font-size="9" fill="#7b7aad">100%</text>
+          <text x="40" y="61"  text-anchor="end" font-size="9" fill="#7b7aad">75%</text>
+          <text x="40" y="99"  text-anchor="end" font-size="9" fill="#7b7aad">50%</text>
+          <text x="40" y="137" text-anchor="end" font-size="9" fill="#7b7aad">25%</text>
+          <text x="40" y="165" text-anchor="end" font-size="9" fill="#7b7aad">0%</text>
+          <!-- areas & lines (filled by JS) -->
+          <path id="af1" fill="url(#ag1)"/>
+          <path id="af2" fill="url(#ag2)"/>
+          <path id="af3" fill="url(#ag3)"/>
+          <path id="al1" fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path id="al2" fill="none" stroke="#a855f7" stroke-width="2"   stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5,3"/>
+          <path id="al3" fill="none" stroke="#f59e0b" stroke-width="2"   stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3,4"/>
+          <!-- dots -->
+          <g id="area-dots"></g>
+          <!-- X labels -->
+          <text x="90"  y="180" text-anchor="middle" font-size="9" fill="#7b7aad">Mon</text>
+          <text x="174" y="180" text-anchor="middle" font-size="9" fill="#7b7aad">Tue</text>
+          <text x="258" y="180" text-anchor="middle" font-size="9" fill="#7b7aad">Wed</text>
+          <text x="342" y="180" text-anchor="middle" font-size="9" fill="#7b7aad">Thu</text>
+          <text x="426" y="180" text-anchor="middle" font-size="9" fill="#7b7aad">Fri</text>
+          <text x="510" y="180" text-anchor="middle" font-size="9" fill="#7b7aad">Sat</text>
+        </svg>
+
+        <div class="chart-legend" style="margin-top:8px;">
+          <div class="legend-item"><span class="legend-dot" style="background:#7c3aed;"></span> Available</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#a855f7;"></span> In Use</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span> Maintenance</div>
+        </div>
+      </div>
+
+      <!-- Donut -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">
+              <i class="fa-solid fa-chart-pie" style="color:var(--purple-600);margin-right:6px;"></i>
+              Status Share
+            </div>
+            <div class="chart-card-sub">Percentage per status</div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+          <svg viewBox="0 0 160 160" style="width:150px;height:150px;">
+            <circle cx="80" cy="80" r="58" fill="none" stroke="#ede9fe" stroke-width="20"/>
+            <circle id="ds0" cx="80" cy="80" r="58" fill="none" stroke="#7c3aed" stroke-width="20"
+                    stroke-dasharray="0 365" stroke-dashoffset="91" stroke-linecap="butt"
+                    style="transition:stroke-dasharray .9s ease;"/>
+            <circle id="ds1" cx="80" cy="80" r="58" fill="none" stroke="#a855f7" stroke-width="20"
+                    stroke-dasharray="0 365" stroke-dashoffset="91" stroke-linecap="butt"
+                    style="transition:stroke-dasharray .9s ease .1s;"/>
+            <circle id="ds2" cx="80" cy="80" r="58" fill="none" stroke="#f59e0b" stroke-width="20"
+                    stroke-dasharray="0 365" stroke-dashoffset="91" stroke-linecap="butt"
+                    style="transition:stroke-dasharray .9s ease .2s;"/>
+            <circle id="ds3" cx="80" cy="80" r="58" fill="none" stroke="#ef4444" stroke-width="20"
+                    stroke-dasharray="0 365" stroke-dashoffset="91" stroke-linecap="butt"
+                    style="transition:stroke-dasharray .9s ease .3s;"/>
+            <text x="80" y="74" text-anchor="middle" font-size="22" font-weight="800" fill="#2d0060" id="donut-val">—</text>
+            <text x="80" y="90" text-anchor="middle" font-size="10" fill="#7b7aad">Total</text>
+          </svg>
+
+          <div class="donut-legend">
+            <div class="donut-legend-row">
+              <span class="dl-dot" style="background:#7c3aed;"></span>
+              <span class="dl-name">Available</span>
+              <span class="dl-cnt" id="dl-cnt0">—</span>
+              <span class="dl-pct" id="dl-pct0">—%</span>
+            </div>
+            <div class="donut-legend-row">
+              <span class="dl-dot" style="background:#a855f7;"></span>
+              <span class="dl-name">In Use</span>
+              <span class="dl-cnt" id="dl-cnt1">—</span>
+              <span class="dl-pct" id="dl-pct1">—%</span>
+            </div>
+            <div class="donut-legend-row">
+              <span class="dl-dot" style="background:#f59e0b;"></span>
+              <span class="dl-name">Maintenance</span>
+              <span class="dl-cnt" id="dl-cnt2">—</span>
+              <span class="dl-pct" id="dl-pct2">—%</span>
+            </div>
+            <div class="donut-legend-row">
+              <span class="dl-dot" style="background:#ef4444;"></span>
+              <span class="dl-name">Out of Service</span>
+              <span class="dl-cnt" id="dl-cnt3">—</span>
+              <span class="dl-pct" id="dl-pct3">—%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div><!-- /row-3 -->
+
+    <!-- ══════════════════════════════════════
+         ROW 2 — By Category + By Location
+    ══════════════════════════════════════ -->
+    <div class="row-2">
+
+      <!-- By Category -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">
+              <i class="fa-solid fa-layer-group" style="color:var(--purple-600);margin-right:6px;"></i>
+              By Category
+            </div>
+            <div class="chart-card-sub">Equipment count per category</div>
+          </div>
+        </div>
+        <div id="cat-bars">
+          <div style="text-align:center;padding:28px;color:var(--text-light);">
+            <i class="fa-solid fa-spinner fa-spin"></i> Loading…
+          </div>
+        </div>
+      </div>
+
+      <!-- By Location -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">
+              <i class="fa-solid fa-location-dot" style="color:var(--purple-600);margin-right:6px;"></i>
+              By Location
+            </div>
+            <div class="chart-card-sub">Distribution per lab room</div>
+          </div>
+        </div>
+        <div id="loc-bars">
+          <div style="text-align:center;padding:28px;color:var(--text-light);">
+            <i class="fa-solid fa-spinner fa-spin"></i> Loading…
+          </div>
+        </div>
+      </div>
+    </div><!-- /row-2 -->
+
+    <!-- ══════════════════════════════════════
+         ROW 3 — Gauge + Stacked bar + OOS alert
+    ══════════════════════════════════════ -->
+    <div class="row-32">
+
+      <!-- Left: Gauge + Stacked bar -->
+      <div class="col">
+
+        <!-- Stacked bar -->
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div>
+              <div class="chart-card-title">
+                <i class="fa-solid fa-bars-progress" style="color:var(--purple-600);margin-right:6px;"></i>
+                Overall Health Overview
+              </div>
+              <div class="chart-card-sub">All statuses in a single bar</div>
+            </div>
+          </div>
+          <div class="stacked-bar-wrap" id="stacked-bar" style="margin-bottom:12px;">
+            <!-- filled by JS -->
+          </div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;color:#16a34a;">
+              <span style="width:10px;height:10px;border-radius:50%;background:#7c3aed;"></span>
+              Available <span id="sb-available" style="color:var(--text-dark);margin-left:2px;">—</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;color:#2563eb;">
+              <span style="width:10px;height:10px;border-radius:50%;background:#a855f7;"></span>
+              In Use <span id="sb-inuse" style="color:var(--text-dark);margin-left:2px;">—</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;color:#ca8a04;">
+              <span style="width:10px;height:10px;border-radius:50%;background:#f59e0b;"></span>
+              Maintenance <span id="sb-maint" style="color:var(--text-dark);margin-left:2px;">—</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;color:#dc2626;">
+              <span style="width:10px;height:10px;border-radius:50%;background:#ef4444;"></span>
+              Out of Service <span id="sb-oos" style="color:var(--text-dark);margin-left:2px;">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gauge card -->
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div>
+              <div class="chart-card-title">
+                <i class="fa-solid fa-gauge-high" style="color:var(--purple-600);margin-right:6px;"></i>
+                Availability Rate
+              </div>
+              <div class="chart-card-sub">% of equipment ready to use</div>
+            </div>
+          </div>
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 200 115" style="width:100%;max-width:220px;">
+              <defs>
+                <linearGradient id="gg" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%"   stop-color="#7c3aed"/>
+                  <stop offset="100%" stop-color="#a855f7"/>
+                </linearGradient>
+              </defs>
+              <!-- Track -->
+              <path d="M18 100 A82 82 0 0 1 182 100" fill="none" stroke="#ede9fe" stroke-width="18" stroke-linecap="round"/>
+              <!-- Value arc -->
+              <path id="gauge-arc" d="M18 100 A82 82 0 0 1 182 100" fill="none" stroke="url(#gg)" stroke-width="18" stroke-linecap="round"
+                    stroke-dasharray="0 258" style="transition:stroke-dasharray 1s ease;"/>
+              <!-- Needle pivot -->
+              <circle cx="100" cy="100" r="7" fill="#5b21b6"/>
+              <!-- Needle (rotated by JS) -->
+              <line id="gauge-needle" x1="100" y1="100" x2="18" y2="100"
+                    stroke="#5b21b6" stroke-width="3" stroke-linecap="round"
+                    style="transform-origin:100px 100px; transition:transform 1s ease;"/>
+              <!-- Label -->
+              <text x="100" y="78" text-anchor="middle" font-size="26" font-weight="800" fill="#2d0060" id="gauge-pct">—</text>
+              <text x="100" y="93" text-anchor="middle" font-size="10" fill="#7b7aad">available</text>
+              <text x="14"  y="113" font-size="8" fill="#7b7aad">0%</text>
+              <text x="176" y="113" font-size="8" fill="#7b7aad">100%</text>
+            </svg>
+            <div class="gauge-stats">
+              <div>
+                <div class="gauge-stat-label">Operational</div>
+                <div class="gauge-stat-val" style="color:#16a34a;" id="g-oper">—</div>
+              </div>
+              <div>
+                <div class="gauge-stat-label">Issues</div>
+                <div class="gauge-stat-val" style="color:#dc2626;" id="g-issue">—</div>
+              </div>
+              <div>
+                <div class="gauge-stat-label">Rate</div>
+                <div class="gauge-stat-val" style="color:#7c3aed;" id="g-rate">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /col -->
+
+      <!-- Right: matrix -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">
+              <i class="fa-solid fa-table-cells" style="color:var(--purple-600);margin-right:6px;"></i>
+              Status × Category Matrix
+            </div>
+            <div class="chart-card-sub">Cross-breakdown of all equipment</div>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table" id="matrix-tbl">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>✅ Available</th>
+                <th>🔵 In Use</th>
+                <th>🟡 Maintenance</th>
+                <th>🔴 OOS</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-body">
+              <tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-light);">
+                <i class="fa-solid fa-spinner fa-spin"></i> Loading…
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- OOS alert banner inside same card -->
+        <div style="margin-top:16px;background:linear-gradient(135deg,#fee2e2,#fecaca);border-radius:var(--radius-sm);padding:14px 16px;display:flex;align-items:center;gap:14px;">
+          <i class="fa-solid fa-triangle-exclamation" style="color:#dc2626;font-size:1.3rem;"></i>
+          <div style="flex:1;">
+            <div style="font-size:.82rem;font-weight:700;color:#dc2626;">Out of Service Alert</div>
+            <div style="font-size:.75rem;color:#ef4444;margin-top:2px;">
+              <span id="oos-alert-cnt">—</span> item(s) need replacement or repair.
+            </div>
+          </div>
+          <a href="equipment-list.html" class="btn btn-sm"
+             style="background:#dc2626;color:#fff;border:none;flex-shrink:0;">
+            View <i class="fa-solid fa-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+
+    </div><!-- /row-32 -->
+
+    <!-- ══════════════════════════════════════
+         ROW 4 — Cloud Insights
+    ══════════════════════════════════════ -->
+    <div class="insight-card">
+      <div class="insight-title">
+        <i class="fa-brands fa-aws" style="margin-right:8px;"></i>
+        AWS Cloud Infrastructure Insights
+      </div>
+      <div class="insight-grid">
+        <div class="insight-item">
+          <div class="insight-item-label">Hosting</div>
+          <div class="insight-item-value">AWS Elastic Beanstalk</div>
+          <div class="insight-item-sub">EC2 t3.micro — Python</div>
+        </div>
+        <div class="insight-item">
+          <div class="insight-item-label">Database</div>
+          <div class="insight-item-value">Amazon RDS</div>
+          <div class="insight-item-sub">PostgreSQL (db.t3.micro Free Plan)</div>
+        </div>
+        <div class="insight-item">
+          <div class="insight-item-label">Architecture</div>
+          <div class="insight-item-value">PaaS</div>
+          <div class="insight-item-sub">Managed AWS Cloud Services</div>
+        </div>
+        <div class="insight-item">
+          <div class="insight-item-label">Persistence</div>
+          <div class="insight-item-value">✅ Enabled</div>
+          <div class="insight-item-sub">Data survives redeployment</div>
+        </div>
+        <div class="insight-item">
+          <div class="insight-item-label">Backend</div>
+          <div class="insight-item-value">FastAPI</div>
+          <div class="insight-item-sub">Python — REST API</div>
+        </div>
+        <div class="insight-item">
+          <div class="insight-item-label">Records in DB</div>
+          <div class="insight-item-value" id="ci-total">—</div>
+          <div class="insight-item-sub">equipment entries</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         ROW 5 — HEATMAP (FIXED)
+    ══════════════════════════════════════ -->
+    <div class="chart-card" style="margin-bottom:20px;">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-card-title">
+            <i class="fa-solid fa-calendar-days" style="color:var(--purple-600);margin-right:6px;"></i>
+            Equipment Activity Heatmap
+          </div>
+          <div class="chart-card-sub">Simulated update activity over the past 12 weeks</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--text-light);">
+          Less&nbsp;
+          <span style="width:11px;height:11px;border-radius:2px;background:var(--purple-100);display:inline-block;"></span>
+          <span style="width:11px;height:11px;border-radius:2px;background:#c4b5fd;display:inline-block;"></span>
+          <span style="width:11px;height:11px;border-radius:2px;background:#8b5cf6;display:inline-block;"></span>
+          <span style="width:11px;height:11px;border-radius:2px;background:#5b21b6;display:inline-block;"></span>
+          &nbsp;More
+        </div>
+      </div>
+
+      <div class="heatmap-outer">
+        <div class="heatmap-wrap">
+          <!-- Day labels (Mon–Sun) -->
+          <div class="heatmap-days">
+            <span>Mon</span>
+            <span>Tue</span>
+            <span>Wed</span>
+            <span>Thu</span>
+            <span>Fri</span>
+            <span>Sat</span>
+            <span>Sun</span>
+          </div>
+          <!-- Grid: 12 weeks × 7 days, laid out as rows of 12 cells -->
+          <div class="heatmap-cols">
+            <!-- week labels row -->
+            <div class="heatmap-week-labels" id="hm-week-labels"></div>
+            <!-- 7 day-rows, each with 12 cells -->
+            <div class="heatmap-grid-rows" id="hm-rows"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         ROW 6 — Full Equipment Register
+    ══════════════════════════════════════ -->
+    <div class="table-card">
+      <div class="table-card-header">
+        <div class="table-card-title">
+          <i class="fa-solid fa-list-ul" style="color:var(--purple-600);margin-right:6px;"></i>
+          Full Equipment Register
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <!-- search inside table -->
+          <div style="display:flex;align-items:center;gap:6px;background:var(--purple-50);border:1.5px solid var(--border);border-radius:50px;padding:5px 12px;">
+            <i class="fa-solid fa-magnifying-glass" style="font-size:.8rem;color:var(--text-light);"></i>
+            <input type="text" id="reg-search" placeholder="Filter…" oninput="filterRegister()"
+                   style="border:none;background:transparent;font-size:.8rem;color:var(--text-dark);width:120px;outline:none;"/>
+          </div>
+          <a href="equipment-list.html" class="btn btn-outline btn-sm">
+            View All <i class="fa-solid fa-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Serial Number</th>
+              <th>Location</th>
+              <th>Status</th>
+              <th>Purchase Date</th>
+              <th>Age</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="register-body">
+            <tr><td colspan="9" style="text-align:center;padding:30px;color:var(--text-light);">
+              <i class="fa-solid fa-spinner fa-spin"></i> Loading…
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Summary footer -->
+      <div style="padding:14px 24px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--purple-50);">
+        <span style="font-size:.78rem;color:var(--text-light);" id="register-summary">—</span>
+        <span style="font-size:.72rem;color:var(--text-light);">
+          <i class="fa-solid fa-database"></i> Amazon RDS for PostgreSQL (db.t3.micro)
+        </span>
+      </div>
+    </div>
+
+  </main>
+</div><!-- /main-wrapper -->
+
+<!-- Global tooltip -->
+<div class="htip" id="htip"></div>
+
+<!-- ════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════ -->
+<script src="auth.js"></script>
+<script>
+let currentUser = null;
+
+/* ── helpers ── */
+const p = (v,t) => t ? Math.round(v/t*100) : 0;
+const CAT_ICONS = {Computer:'🖥️',Monitor:'🖱️',Printer:'🖨️',Projector:'📽️',Scanner:'📠',Other:'🔧'};
+const STATUS_CLASS = {
+  'Available':'badge-available',
+  'In Use':'badge-inuse',
+  'Under Maintenance':'badge-maintenance',
+  'Out of Service':'badge-outofservice'
+};
+function badge(s){ return `<span class="badge ${STATUS_CLASS[s]||''}">${s}</span>`; }
+function fmtDate(d){ return d ? new Date(d).toLocaleDateString('fr-FR') : '—'; }
+function age(d){
+  if(!d) return '—';
+  const mo = Math.floor((Date.now()-new Date(d))/2.628e9);
+  return mo<12 ? `${mo}mo` : `${Math.floor(mo/12)}yr`;
+}
+
+/* ── DEMO DATA (shown when API is offline) ── */
+const DEMO_STATS = {
+  total:24, available:12, in_use:6, maintenance:4, out_of_service:2,
+  by_category:{Computer:9,Monitor:5,Printer:4,Projector:3,Scanner:2,Other:1},
+  by_location:{'Lab A':8,'Lab B':7,'Lab C':5,'Room 101':4}
+};
+const DEMO_ITEMS = [
+  {id:1,name:'Dell OptiPlex 7090', category:'Computer', serial_number:'PC001',   location:'Lab A',    status:'Available',         purchase_date:'2023-01-15',created_at:'2023-01-15T10:00:00'},
+  {id:2,name:'HP Monitor 24"',     category:'Monitor',  serial_number:'MON001',  location:'Lab A',    status:'In Use',            purchase_date:'2023-02-10',created_at:'2023-02-10T09:00:00'},
+  {id:3,name:'Epson EB-X51',       category:'Projector',serial_number:'PROJ001', location:'Lab B',    status:'Under Maintenance',  purchase_date:'2022-06-01',created_at:'2022-06-01T08:00:00'},
+  {id:4,name:'HP LaserJet Pro',    category:'Printer',  serial_number:'PR001',   location:'Lab C',    status:'Out of Service',     purchase_date:'2021-09-20',created_at:'2021-09-20T07:00:00'},
+  {id:5,name:'Lenovo ThinkPad',    category:'Computer', serial_number:'PC002',   location:'Lab B',    status:'Available',         purchase_date:'2024-03-05',created_at:'2024-03-05T11:00:00'},
+  {id:6,name:'Canon LiDE 400',     category:'Scanner',  serial_number:'SC001',   location:'Lab A',    status:'Available',         purchase_date:'2023-11-12',created_at:'2023-11-12T14:00:00'},
+  {id:7,name:'Dell UltraSharp',    category:'Monitor',  serial_number:'MON002',  location:'Room 101', status:'In Use',            purchase_date:'2023-05-20',created_at:'2023-05-20T13:00:00'},
+  {id:8,name:'HP EliteBook',       category:'Computer', serial_number:'PC003',   location:'Lab C',    status:'Available',         purchase_date:'2024-01-10',created_at:'2024-01-10T10:30:00'},
+];
+
+/* ── Global state ── */
+let G_ITEMS  = [];
+let G_STATS  = null;
+let G_FILTER = '';
+
+/* ════════════════════
+   MAIN LOAD
+════════════════════ */
+async function loadAnalytics(){
+  currentUser = await requireLogin();
+  if (!currentUser) return;
+
+  let stats=null, items=[];
+  try {
+    const [r1,r2] = await Promise.all([
+      api('/api/equipment/stats'),
+      api('/api/equipment'),
+    ]);
+    if(r1 && r1.ok) stats = await r1.json();
+    if(r2 && r2.ok) items = await r2.json();
+  } catch(_){}
+
+  if(!stats){ stats = DEMO_STATS; items = DEMO_ITEMS; }
+  G_STATS = stats;
+  G_ITEMS = items;
+
+  renderKPIs(stats);
+  renderDonut(stats);
+  renderAreaChart(stats);
+  renderCatBars(stats);
+  renderLocBars(stats);
+  renderStackedBar(stats);
+  renderGauge(stats);
+  renderMatrix(items);
+  renderHeatmap();
+  renderRegister(items);
+
+  // cloud insights total
+  document.getElementById('ci-total').textContent = stats.total ?? items.length;
+}
+
+/* ════════════════════
+   KPIs
+════════════════════ */
+function renderKPIs(s){
+  const t = s.total||0;
+  document.getElementById('k-total').textContent     = t;
+  document.getElementById('k-available').textContent = s.available||0;
+  document.getElementById('k-inuse').textContent     = s.in_use||0;
+  document.getElementById('k-maint').textContent     = s.maintenance||0;
+  document.getElementById('k-oos').textContent       = s.out_of_service||0;
+  document.getElementById('k-available-pct').textContent = `${p(s.available,t)}% of total`;
+  document.getElementById('k-inuse-pct').textContent     = `${p(s.in_use,t)}% deployed`;
+  document.getElementById('k-maint-pct').textContent     = `${p(s.maintenance,t)}% needs attention`;
+  document.getElementById('k-oos-pct').textContent       = `${p(s.out_of_service,t)}% offline`;
+}
+
+/* ════════════════════
+   DONUT
+════════════════════ */
+function renderDonut(s){
+  const t    = s.total||1;
+  const circ = 2*Math.PI*58; // ≈365
+  const vals = [s.available||0, s.in_use||0, s.maintenance||0, s.out_of_service||0];
+  let offset = 91; // -90° → offset = circ*0.25 ≈91
+  vals.forEach((n,i)=>{
+    const seg  = document.getElementById(`ds${i}`);
+    const dash = (n/t)*circ;
+    seg.setAttribute('stroke-dasharray',`${dash} ${circ}`);
+    seg.setAttribute('stroke-dashoffset', offset);
+    offset -= dash;
+    document.getElementById(`dl-cnt${i}`).textContent = n;
+    document.getElementById(`dl-pct${i}`).textContent = `${p(n,t)}%`;
+  });
+  document.getElementById('donut-val').textContent = t;
+}
+
+/* ════════════════════
+   AREA CHART
+════════════════════ */
+function renderAreaChart(s){
+  const xs = [90,174,258,342,426,510];
+  const a  = s.available||0, u=s.in_use||0, m=s.maintenance||0;
+  // simulate 6-day trend with slight variation
+  const fuzz = (base,scale)=>[base*.75,base*.8,base*.9,base*.95,base,base*scale].map(v=>Math.max(0,Math.round(v)));
+  const A = fuzz(a,1.0), U = fuzz(u,0.95), M = fuzz(m,1.05);
+  const maxV = Math.max(...A,...U,...M,1);
+  const yOf  = v => 162 - (v/maxV)*142;
+  const path = (arr,id,fill)=>{
+    const L = xs.map((x,i)=>`${i?'L':'M'} ${x} ${yOf(arr[i])}`).join(' ');
+    document.getElementById(fill).setAttribute('d', L+` L${xs[5]} 162 L${xs[0]} 162 Z`);
+    document.getElementById(id).setAttribute('d', L);
+  };
+  path(A,'al1','af1'); path(U,'al2','af2'); path(M,'al3','af3');
+
+  const dp = document.getElementById('area-dots');
+  dp.innerHTML = xs.map((x,i)=>`
+    <circle cx="${x}" cy="${yOf(A[i])}" r="4" fill="#7c3aed" stroke="#fff" stroke-width="2"
+            class="adot" data-v="Available: ${A[i]}"/>
+    <circle cx="${x}" cy="${yOf(U[i])}" r="3.5" fill="#a855f7" stroke="#fff" stroke-width="2"
+            class="adot" data-v="In Use: ${U[i]}"/>
+  `).join('');
+
+  // tooltip on dots
+  document.querySelectorAll('.adot').forEach(el=>{
+    el.addEventListener('mouseenter', e=>{
+      showTip(e.clientX,e.clientY, el.dataset.v);
+    });
+    el.addEventListener('mouseleave', hideTip);
+  });
+}
+
+function animateAreaChart(){
+  ['af1','af2','af3','al1','al2','al3'].forEach(id=>{
+    const el=document.getElementById(id), d=el.getAttribute('d');
+    el.setAttribute('d','');
+    setTimeout(()=>el.setAttribute('d',d),30);
+  });
+}
+
+/* ════════════════════
+   CATEGORY & LOCATION BARS
+════════════════════ */
+function renderBars(containerId, data, colorFn){
+  const el  = document.getElementById(containerId);
+  const max = Math.max(...Object.values(data),1);
+  const tot = Object.values(data).reduce((a,b)=>a+b,0)||1;
+  if(!Object.keys(data).length){
+    el.innerHTML=`<div class="empty-state"><i class="fa-solid fa-box-open"></i><p>No data</p></div>`;
+    return;
+  }
+  el.innerHTML = Object.entries(data).sort((a,b)=>b[1]-a[1]).map(([label,cnt])=>`
+    <div class="prog-row">
+      <div class="prog-label">${colorFn(label)} ${label}</div>
+      <div class="prog-track"><div class="prog-fill" style="width:${(cnt/max*100).toFixed(1)}%;background:${colorFn===catColor?'var(--grad-card-mid)':'linear-gradient(90deg,#a855f7,#c084fc)'};"></div></div>
+      <div class="prog-num">${cnt}</div>
+      <div class="prog-pct">${p(cnt,tot)}%</div>
+    </div>`).join('');
+}
+const catColor = k => CAT_ICONS[k]||'🔬';
+const locColor = k => `<i class="fa-solid fa-location-dot" style="color:var(--purple-500);"></i>`;
+function renderCatBars(s){ renderBars('cat-bars', s.by_category||{}, catColor); }
+function renderLocBars(s){ renderBars('loc-bars', s.by_location||{}, locColor); }
+
+/* ════════════════════
+   STACKED BAR
+════════════════════ */
+function renderStackedBar(s){
+  const t = s.total||1;
+  const segs = [
+    { key:'available',    n:s.available||0,    color:'#7c3aed', label:'Available' },
+    { key:'in_use',       n:s.in_use||0,       color:'#a855f7', label:'In Use' },
+    { key:'maintenance',  n:s.maintenance||0,  color:'#f59e0b', label:'Maintenance' },
+    { key:'out_of_service',n:s.out_of_service||0,color:'#ef4444',label:'OOS' },
+  ];
+  const bar = document.getElementById('stacked-bar');
+  bar.innerHTML = segs.map(sg=>`
+    <div class="stacked-seg" style="width:${p(sg.n,t)}%;background:${sg.color};min-width:${sg.n?'28px':'0'};"
+         title="${sg.label}: ${sg.n} (${p(sg.n,t)}%)">
+      ${p(sg.n,t)>5?`${p(sg.n,t)}%`:''}
+    </div>`).join('');
+  document.getElementById('sb-available').textContent = s.available||0;
+  document.getElementById('sb-inuse').textContent     = s.in_use||0;
+  document.getElementById('sb-maint').textContent     = s.maintenance||0;
+  document.getElementById('sb-oos').textContent       = s.out_of_service||0;
+}
+
+/* ════════════════════
+   GAUGE
+════════════════════ */
+function renderGauge(s){
+  const t   = s.total||1;
+  const oper= (s.available||0)+(s.in_use||0);
+  const iss = (s.maintenance||0)+(s.out_of_service||0);
+  const pct = p(s.available,t);
+  const arc = 258; // half-circle length for r=82
+  const filled = (pct/100)*arc;
+  document.getElementById('gauge-arc').setAttribute('stroke-dasharray',`${filled} ${arc}`);
+  const angle = (pct/100)*180-90;
+  document.getElementById('gauge-needle').style.transform=`rotate(${angle}deg)`;
+  document.getElementById('gauge-pct').textContent  = `${pct}%`;
+  document.getElementById('g-oper').textContent     = oper;
+  document.getElementById('g-issue').textContent    = iss;
+  document.getElementById('g-rate').textContent     = `${pct}%`;
+  // oos alert
+  document.getElementById('oos-alert-cnt').textContent = s.out_of_service||0;
+}
+
+/* ════════════════════
+   MATRIX
+════════════════════ */
+function renderMatrix(items){
+  const statuses = ['Available','In Use','Under Maintenance','Out of Service'];
+  const cats = [...new Set(items.map(e=>e.category))].sort();
+  const tbody = document.getElementById('matrix-body');
+  if(!cats.length){
+    tbody.innerHTML=`<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-light);">No data</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = cats.map(cat=>{
+    const row = items.filter(e=>e.category===cat);
+    const cnts = statuses.map(st=>row.filter(e=>e.status===st).length);
+    return `<tr>
+      <td class="cell-name">${CAT_ICONS[cat]||'🔬'} ${cat}</td>
+      ${cnts.map(c=>`<td style="text-align:center;font-weight:${c?'700':'400'};color:${c?'var(--purple-700)':'var(--text-light)'};">${c||'—'}</td>`).join('')}
+      <td style="text-align:center;font-weight:700;color:var(--text-dark);">${row.length}</td>
+    </tr>`;
+  }).join('')+`
+  <tr style="background:var(--purple-50);">
+    <td style="font-weight:700;">Total</td>
+    ${statuses.map(st=>`<td style="text-align:center;font-weight:700;color:var(--purple-700);">${items.filter(e=>e.status===st).length}</td>`).join('')}
+    <td style="text-align:center;font-weight:800;color:var(--purple-900);">${items.length}</td>
+  </tr>`;
+}
+
+/* ════════════════════
+   HEATMAP (FIXED)
+   12 weeks × 7 days grid
+   Rows = Mon–Sun, Columns = weeks
+════════════════════ */
+function renderHeatmap(){
+  const WEEKS = 12, DAYS = 7;
+  const today = new Date();
+
+  // Build week-label row
+  const wLabels = document.getElementById('hm-week-labels');
+  wLabels.innerHTML = '';
+  for(let w=0;w<WEEKS;w++){
+    const d = new Date(today);
+    d.setDate(d.getDate() - (WEEKS-1-w)*7);
+    const lbl = document.createElement('div');
+    lbl.className = 'heatmap-week-label';
+    lbl.textContent = w%3===0 ? d.toLocaleDateString('en',{month:'short',day:'numeric'}) : '';
+    lbl.style.width = '14px';
+    wLabels.appendChild(lbl);
+  }
+
+  // Build 7 rows, each with WEEKS cells
+  const rowsEl = document.getElementById('hm-rows');
+  rowsEl.innerHTML = '';
+  const tip = document.getElementById('htip');
+
+  for(let day=0;day<DAYS;day++){
+    const row = document.createElement('div');
+    row.className = 'heatmap-row';
+    for(let w=0;w<WEEKS;w++){
+      const d = new Date(today);
+      d.setDate(d.getDate() - (WEEKS-1-w)*7 + day);
+      // skip future dates
+      if(d>today){ const emp=document.createElement('div');emp.className='hcell';emp.style.background='transparent';row.appendChild(emp);continue;}
+      const v = Math.floor(Math.random()*6);
+      const cell = document.createElement('div');
+      cell.className = 'hcell';
+      if(v>0) cell.setAttribute('data-v',v);
+      const dateStr = d.toLocaleDateString('en',{weekday:'short',year:'numeric',month:'short',day:'numeric'});
+      const acts = ['No activity','Low activity','Some activity','Moderate','High','Very high'][v];
+      cell.addEventListener('mouseenter',e=>showTip(e.clientX,e.clientY,`${dateStr} — ${acts}`));
+      cell.addEventListener('mousemove', e=>moveTip(e.clientX,e.clientY));
+      cell.addEventListener('mouseleave',hideTip);
+      row.appendChild(cell);
+    }
+    rowsEl.appendChild(row);
+  }
+}
+
+/* ════════════════════
+   REGISTER TABLE
+════════════════════ */
+function renderRegister(items){
+  const q  = G_FILTER.toLowerCase();
+  const fi = q ? items.filter(e=>
+    e.name.toLowerCase().includes(q)||
+    (e.serial_number||'').toLowerCase().includes(q)||
+    (e.category||'').toLowerCase().includes(q)||
+    (e.status||'').toLowerCase().includes(q)
+  ) : items;
+
+  const tbody = document.getElementById('register-body');
+  tbody.innerHTML = '';
+  if(!fi.length){
+    tbody.innerHTML=`<tr><td colspan="9"><div class="empty-state"><i class="fa-solid fa-box-open"></i><h3>No results</h3></div></td></tr>`;
+  } else {
+    const isAdmin = currentUser && currentUser.role === 'admin';
+    fi.forEach((e,i)=>{
+      const tr = document.createElement('tr');
+
+      const tdIdx = document.createElement('td');
+      tdIdx.style.cssText = 'font-size:.72rem;color:var(--text-light);';
+      tdIdx.textContent = i + 1;
+
+      const tdName = document.createElement('td');
+      tdName.className = 'cell-name';
+      tdName.textContent = `${CAT_ICONS[e.category]||'🔬'} ${e.name||''}`;
+
+      const tdCat = document.createElement('td');
+      tdCat.textContent = e.category || '';
+
+      const tdSerial = document.createElement('td');
+      const code = document.createElement('code');
+      code.style.cssText = 'font-size:.72rem;background:var(--purple-50);padding:2px 7px;border-radius:4px;';
+      code.textContent = e.serial_number || '';
+      tdSerial.appendChild(code);
+
+      const tdLoc = document.createElement('td');
+      tdLoc.textContent = e.location || '—';
+
+      const tdStatus = document.createElement('td');
+      const stSpan = document.createElement('span');
+      stSpan.className = `badge ${STATUS_CLASS[e.status]||''}`;
+      stSpan.textContent = e.status || '';
+      tdStatus.appendChild(stSpan);
+
+      const tdDate = document.createElement('td');
+      tdDate.style.fontSize = '.78rem';
+      tdDate.textContent = fmtDate(e.purchase_date);
+
+      const tdAge = document.createElement('td');
+      tdAge.style.cssText = 'font-size:.75rem;color:var(--text-light);';
+      tdAge.textContent = age(e.purchase_date);
+
+      const tdAct = document.createElement('td');
+      const vBtn = document.createElement('a');
+      vBtn.href = `equipment-detail.html?id=${encodeURIComponent(e.id)}`;
+      vBtn.className = 'btn btn-outline btn-sm';
+      vBtn.style.marginRight = '4px';
+      vBtn.innerHTML = '<i class="fa-solid fa-eye"></i>';
+      tdAct.appendChild(vBtn);
+
+      if (isAdmin) {
+        const eBtn = document.createElement('a');
+        eBtn.href = `edit-equipment.html?id=${encodeURIComponent(e.id)}`;
+        eBtn.className = 'btn btn-primary btn-sm';
+        eBtn.innerHTML = '<i class="fa-solid fa-pen"></i>';
+        tdAct.appendChild(eBtn);
+      }
+
+      tr.append(tdIdx, tdName, tdCat, tdSerial, tdLoc, tdStatus, tdDate, tdAge, tdAct);
+      tbody.appendChild(tr);
+    });
+  }
+  document.getElementById('register-summary').textContent =
+    `Showing ${fi.length} of ${items.length} equipment records`;
+}
+
+function filterRegister(){
+  G_FILTER = document.getElementById('reg-search').value;
+  renderRegister(G_ITEMS);
+}
+
+/* ════════════════════
+   TOOLTIP
+════════════════════ */
+const tip = document.getElementById('htip');
+function showTip(x,y,text){ tip.textContent=text; tip.style.display='block'; moveTip(x,y); }
+function moveTip(x,y){ tip.style.left=(x+12)+'px'; tip.style.top=(y-28)+'px'; }
+function hideTip(){ tip.style.display='none'; }
+
+/* ════════════════════
+   EXPORT CSV
+════════════════════ */
+function exportCSV(){
+  const s = G_STATS||{};
+  const rows = [
+    ['Lab Inventory — Analytics Report', '', new Date().toLocaleString()],
+    [],
+    ['=== KPI Summary ==='],
+    ['Metric','Value','% of Total'],
+    ['Total Equipment',   s.total||0, '100%'],
+    ['Available',         s.available||0, `${p(s.available,s.total||1)}%`],
+    ['In Use',            s.in_use||0,    `${p(s.in_use,s.total||1)}%`],
+    ['Maintenance',       s.maintenance||0, `${p(s.maintenance,s.total||1)}%`],
+    ['Out of Service',    s.out_of_service||0, `${p(s.out_of_service,s.total||1)}%`],
+    [],
+    ['=== Equipment List ==='],
+    ['#','Name','Category','Serial Number','Location','Status','Purchase Date','Age'],
+    ...G_ITEMS.map((e,i)=>[i+1,e.name,e.category,e.serial_number,e.location||'',e.status,fmtDate(e.purchase_date),age(e.purchase_date)]),
+  ];
+  const csv  = rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const link = Object.assign(document.createElement('a'),{
+    href: 'data:text/csv;charset=utf-8,'+encodeURIComponent(csv),
+    download: `lab-inventory-report-${new Date().toISOString().slice(0,10)}.csv`,
+  });
+  link.click();
+}
+
+/* ════════════════════
+   INIT
+════════════════════ */
+loadAnalytics();
+</script>
+<script src="animations.js"></script>
+</body>
+</html>
+
