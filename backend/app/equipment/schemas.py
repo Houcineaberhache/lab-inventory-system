@@ -44,6 +44,31 @@ class EquipmentUpdate(EquipmentBase):
     """Full update (PUT): same fields as create."""
 
 
+class EquipmentPatch(BaseModel):
+    """PUT body used by the frontend: every field optional (partial update).
+    A status-only body is allowed for employees; any other field needs admin."""
+    name: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    category: Optional[str] = Field(default=None, min_length=1, max_length=50)
+    description: Optional[str] = Field(default=None, max_length=255)
+    serial_number: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    status: Optional[Status] = None
+    location: Optional[str] = Field(default=None, max_length=100)
+    purchase_date: Optional[date] = None
+
+    @field_validator("name", "category", "serial_number")
+    @classmethod
+    def not_blank(cls, v):
+        if v is not None and not v.strip():
+            raise ValueError("must not be blank")
+        return v.strip() if v is not None else v
+
+    @field_validator("description", "location")
+    @classmethod
+    def strip_optional(cls, v):
+        v = _clean(v)
+        return v or None
+
+
 class StatusUpdate(BaseModel):
     status: Status
 
@@ -62,8 +87,10 @@ class EquipmentPage(BaseModel):
 
 
 class Stats(BaseModel):
-    total_equipment: int
+    total: int                # names used by the frontend (Aya)
     available: int
     in_use: int
-    under_maintenance: int
+    maintenance: int
     out_of_service: int
+    total_equipment: int      # long names kept for the API docs / compatibility
+    under_maintenance: int

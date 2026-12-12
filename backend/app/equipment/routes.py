@@ -12,8 +12,8 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import get_current_user, require_admin
 from app.database import get_db
 from app.models import Equipment, User
-from app.equipment.schemas import (EquipmentCreate, EquipmentOut, EquipmentPage,
-                     EquipmentUpdate, Stats, StatusUpdate)
+from app.equipment.schemas import (EquipmentCreate, EquipmentOut,
+                     EquipmentPatch, Stats, StatusUpdate)
 
 router = APIRouter(prefix="/api/equipment", tags=["equipment"])
 
@@ -33,16 +33,19 @@ def _commit(db: Session):
         raise HTTPException(status.HTTP_409_CONFLICT, "Serial number already exists")
 
 
-@router.get("", response_model=EquipmentPage)
+@router.get("", response_model=list[EquipmentOut])
 def list_equipment(
+    response: Response,
     q: str | None = Query(None, description="search in name"),
     category: str | None = None,
     status_: str | None = Query(None, alias="status"),
-    limit: int = Query(50, ge=1, le=200),
+    limit: int = Query(200, ge=1, le=500),
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
+    """Plain JSON array (what the frontend expects). Total count is in the
+    X-Total-Count response header."""
     stmt = select(Equipment)
     if q:
         stmt = stmt.where(Equipment.name.ilike(f"%{q.strip()}%"))
@@ -50,20 +53,22 @@ def list_equipment(
         stmt = stmt.where(Equipment.category == category)
     if status_:
         stmt = stmt.where(Equipment.status == status_)
-    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
-    items = db.scalars(stmt.order_by(Equipment.id).limit(limit).offset(offset)).all()
-    return EquipmentPage(items=items, total=total, limit=limit, offset=offset)
+    response.headers["X-Total-Count"] = str(
+        db.scalar(select(func.count()).select_from(stmt.subquery())))
+    return db.scalars(stmt.order_by(Equipment.id).limit(limit).offset(offset)).all()
 
 
 @router.get("/stats", response_model=Stats)
 def stats(db: Session = Depends(get_db), _: User = Depends(get_current_user)):
     """Dashboard counters (computed from `equipment`, so employees can see them too)."""
     counts = dict(db.execute(select(Equipment.status, func.count()).group_by(Equipment.status)).all())
+    total = sum(counts.values())
+    maint = counts.get("Under Maintenance", 0)
     return Stats(
-        total_equipment=sum(counts.values()),
+        total=total, total_equipment=total,
         available=counts.get("Available", 0),
         in_use=counts.get("In Use", 0),
-        under_maintenance=counts.get("Under Maintenance", 0),
+        maintenance=maint, under_maintenance=maint,
         out_of_service=counts.get("Out of Service", 0),
     )
 
@@ -90,10 +95,17 @@ def create_equipment(data: EquipmentCreate, db: Session = Depends(get_db),
 
 
 @router.put("/{equipment_id}", response_model=EquipmentOut)
-def update_equipment(equipment_id: int, data: EquipmentUpdate,
-                     db: Session = Depends(get_db), _: User = Depends(require_admin)):
+def update_equipment(equipment_id: int, data: EquipmentPatch,
+                     db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Partial update. Admin: any field. Employee: status only (quick status change)."""
+    fields = data.model_dump(exclude_unset=True)
+    if set(fields) - {"status"} and user.role != "admin":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Administrator role required")
+    for required in ("name", "category", "serial_number", "status"):
+        if required in fields and fields[required] is None:
+            raise HTTPException(422, f"{required} cannot be null")
     item = _get_or_404(db, equipment_id)
-    for field, value in data.model_dump().items():
+    for field, value in fields.items():
         setattr(item, field, value)
     _commit(db)
     db.refresh(item)
