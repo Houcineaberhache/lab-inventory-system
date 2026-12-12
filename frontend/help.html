@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Help — Lab Inventory</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ========= SIDEBAR ========= -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🔬</div>
+    <div class="logo-text">LabInventory<span>Cloud Management</span></div>
+  </div>
+
+  <p class="nav-section-label">Menu</p>
+  <ul>
+    <li><a href="dashboard.html" class="nav-item"><i class="fa-solid fa-gauge-high"></i> Dashboard</a></li>
+    <li><a href="equipment-list.html" class="nav-item"><i class="fa-solid fa-boxes-stacked"></i> Equipment</a></li>
+    <li data-admin-only><a href="add-equipment.html" class="nav-item"><i class="fa-solid fa-plus-circle"></i> Add Equipment</a></li>
+    <li><a href="analytics.html" class="nav-item"><i class="fa-solid fa-chart-bar"></i> Analytics</a></li>
+    <li data-admin-only><a href="users.html" class="nav-item"><i class="fa-solid fa-users-gear"></i> Gestion des utilisateurs</a></li>
+  </ul>
+
+  <p class="nav-section-label">General</p>
+  <ul>
+    <li><a href="settings.html" class="nav-item"><i class="fa-solid fa-gear"></i> Settings</a></li>
+    <li><a href="help.html" class="nav-item active"><i class="fa-solid fa-circle-question"></i> Help</a></li>
+    <li><a href="#" class="nav-item" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</a></li>
+  </ul>
+
+  <div class="sidebar-promo">
+    <h4>☁️ AWS Status</h4>
+    <p>Elastic Beanstalk &amp; RDS PostgreSQL running normally.</p>
+    <a href="https://console.aws.amazon.com" target="_blank" class="btn-promo">Open AWS Console</a>
+  </div>
+</aside>
+
+<!-- ========= MAIN ========= -->
+<div class="main-wrapper">
+  <header class="topbar">
+    <div class="topbar-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" placeholder="Search equipment…" />
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-actions">
+      <button class="topbar-icon-btn" title="Déconnexion" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i></button>
+      <div class="topbar-user">
+        <div class="avatar" id="nav-avatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="nav-username">…</div>
+          <div class="user-role" id="nav-userrole">…</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Help &amp; Usage Guide</h1>
+        <p>Quick reference for using the Laboratory Equipment Inventory.</p>
+      </div>
+      <div class="page-header-actions">
+        <a href="dashboard.html" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+      </div>
+    </div>
+
+    <div class="detail-grid">
+      <div class="detail-section">
+        <h3><i class="fa-solid fa-book-open"></i> Equipment Workflow</h3>
+        <div class="detail-row">
+          <div class="detail-row-label">Browse &amp; Filter</div>
+          <div class="detail-row-value">Open <strong>Equipment</strong> to search by name or serial number, and filter by category or status.</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-row-label">Change Status</div>
+          <div class="detail-row-value">Open any item's <strong>Details</strong> page and click a status button (<em>Available</em>, <em>In Use</em>, <em>Under Maintenance</em>, <em>Out of Service</em>). Available to both employees and admins.</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-row-label">Add / Edit / Delete</div>
+          <div class="detail-row-value">Restricted to <strong>admin</strong> accounts. Use <strong>Add Equipment</strong> or the Edit/Delete buttons on Equipment pages.</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-row-label">Analytics</div>
+          <div class="detail-row-value">View live status distribution, category/location breakdowns, and export a CSV report.</div>
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <h3><i class="fa-solid fa-users-gear"></i> Roles &amp; Account</h3>
+        <div class="detail-row">
+          <div class="detail-row-label">Employee</div>
+          <div class="detail-row-value">Can view inventory, dashboard, analytics, and update equipment status.</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-row-label">Admin</div>
+          <div class="detail-row-value">Full equipment CRUD plus user account creation and activation/deactivation in <strong>Gestion des utilisateurs</strong>.</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-row-label">Session</div>
+          <div class="detail-row-value">Check your active role in <a href="settings.html" style="color:var(--purple-600);font-weight:600;">Settings</a> or click <strong>Déconnexion</strong> to sign out.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="auth.js"></script>
+<script>
+  requireLogin();
+</script>
+<script src="animations.js"></script>
+</body>
+</html>
