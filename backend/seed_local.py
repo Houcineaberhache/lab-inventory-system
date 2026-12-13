@@ -3,6 +3,9 @@
 Usage (from backend/, with .env pointing to SQLite):   python seed_local.py
 Refuses to run against PostgreSQL/RDS (there: database/seed.sql or seed_admin.py).
 """
+import getpass
+import os
+
 from app.auth.security import hash_password
 from app.config import get_database_url
 from app.database import Base, SessionLocal, engine
@@ -10,14 +13,24 @@ from app.models import Equipment, User
 
 assert get_database_url().startswith("sqlite"), "seed_local.py is for local SQLite only"
 
+
+def _get_password(env_var: str, label: str) -> str:
+    password = os.getenv(env_var) or getpass.getpass(f"{label} password (min. 8 chars): ")
+    if len(password) < 8:
+        raise SystemExit(f"{label} password must be at least 8 characters.")
+    return password
+
+
 Base.metadata.create_all(engine)
 with SessionLocal() as db:
     if db.query(User).count() == 0:
+        admin_password = _get_password("SEED_ADMIN_PASSWORD", "Admin")
+        employee_password = _get_password("SEED_EMPLOYEE_PASSWORD", "Employee")
         db.add_all([
             User(username="admin", email="admin@lab.local",
-                 password_hash=hash_password("Admin#12345"), role="admin"),
+                 password_hash=hash_password(admin_password), role="admin"),
             User(username="employee", email="employee@lab.local",
-                 password_hash=hash_password("Employee#123"), role="employee"),
+                 password_hash=hash_password(employee_password), role="employee"),
         ])
     if db.query(Equipment).count() == 0:
         db.add_all([
@@ -28,4 +41,4 @@ with SessionLocal() as db:
             Equipment(name="Dell Latitude", category="Computer", serial_number="PC002", location="Lab A"),
         ])
     db.commit()
-print("Local demo data ready. Logins: admin / Admin#12345  and  employee / Employee#123")
+print("Local demo data ready. Users: admin and employee.")

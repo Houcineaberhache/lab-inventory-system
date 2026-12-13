@@ -28,6 +28,7 @@ Sorties :
 
 from __future__ import annotations
 
+import os
 import sqlite3
 import sys
 from datetime import datetime
@@ -42,13 +43,11 @@ RESULTS_PATH = BASE_DIR / "testing_results.txt"
 
 # Vrais hashes argon2id générés avec argon2-cffi (identiques à seed.sql)
 ADMIN_USERNAME = "admin"
-ADMIN_PASSWORD = "Admin@123"
 ADMIN_HASH = (
     "$argon2id$v=19$m=65536,t=3,p=4$EjUFnH+08vtN4v+E2jx2ng$"
     "BOHl28ysvnU08JAh+GQK1y2JcNBjhukdOAK8HWRKEgo"
 )
 EMP_USERNAME = "employee"
-EMP_PASSWORD = "Emp@123"
 EMP_HASH = (
     "$argon2id$v=19$m=65536,t=3,p=4$sQ+5eO93Aqsmjgyq+dOAUw$"
     "mgPPaTdzdbf5YwqhCgTgBPtou80uU4/0UiByiSXC05Q"
@@ -317,15 +316,19 @@ def run() -> int:
     ph = PasswordHasher()
     stored = dict(conn.execute("SELECT username, password_hash FROM users").fetchall())
     report.check("Aucun mot de passe en clair",
-                 ADMIN_PASSWORD not in str(stored) and EMP_PASSWORD not in str(stored))
+                 all(str(h).startswith("$argon2id$") for h in stored.values()))
     report.check("Hash argon2id pour admin",
                  str(stored.get(ADMIN_USERNAME, "")).startswith("$argon2id$"))
     report.check("Hash argon2id pour employee",
                  str(stored.get(EMP_USERNAME, "")).startswith("$argon2id$"))
-    for label, pwd, key in (
-        ("admin", ADMIN_PASSWORD, ADMIN_USERNAME),
-        ("employee", EMP_PASSWORD, EMP_USERNAME),
+    for label, env_var, key in (
+        ("admin", "LOCAL_TEST_ADMIN_PASSWORD", ADMIN_USERNAME),
+        ("employee", "LOCAL_TEST_EMP_PASSWORD", EMP_USERNAME),
     ):
+        pwd = os.getenv(env_var)
+        if not pwd:
+            report.info(f"Vérification hash {label} ignorée ({env_var} non définie)")
+            continue
         try:
             ph.verify(stored[key], pwd)
             report.check(f"Hash {label} vérifiable", True, "mot de passe correct")

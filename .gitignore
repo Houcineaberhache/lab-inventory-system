@@ -229,5 +229,7 @@ appsettings.Local.json
 
 # Local dev database
 backend/local.db
+database/lab_inventory_local.db
+*.db
 
 lab-inventory-deploy.zip
