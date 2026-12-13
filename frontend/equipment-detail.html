@@ -1,5 +1,5 @@
 ﻿<!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -21,7 +21,7 @@
 <!-- ========= SIDEBAR ========= -->
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="logo-icon">🔬</div>
+    <div class="logo-icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v5.5L4.5 18a1.5 1.5 0 0 0 1.3 2.25h12.4a1.5 1.5 0 0 0 1.3-2.25L14 8.5V3"/><path d="M6.3 15h11.4"/></svg></div>
     <div class="logo-text">LabInventory<span>Cloud Management</span></div>
   </div>
   <p class="nav-section-label">Menu</p>
@@ -30,13 +30,13 @@
     <li><a href="equipment-list.html" class="nav-item active"><i class="fa-solid fa-boxes-stacked"></i> Equipment</a></li>
     <li data-admin-only><a href="add-equipment.html" class="nav-item"><i class="fa-solid fa-plus-circle"></i> Add Equipment</a></li>
     <li><a href="analytics.html" class="nav-item"><i class="fa-solid fa-chart-bar"></i> Analytics</a></li>
-    <li data-admin-only><a href="users.html" class="nav-item"><i class="fa-solid fa-users-gear"></i> Gestion des utilisateurs</a></li>
+    <li data-admin-only><a href="users.html" class="nav-item"><i class="fa-solid fa-users-gear"></i> User Management</a></li>
   </ul>
   <p class="nav-section-label">General</p>
   <ul>
     <li><a href="settings.html" class="nav-item"><i class="fa-solid fa-gear"></i> Settings</a></li>
     <li><a href="help.html" class="nav-item"><i class="fa-solid fa-circle-question"></i> Help</a></li>
-    <li><a href="#" class="nav-item" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</a></li>
+    <li><a href="#" class="nav-item" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i> Sign out</a></li>
   </ul>
   <div class="sidebar-promo">
     <h4>☁️ AWS Status</h4>
@@ -54,7 +54,7 @@
     </div>
     <div class="topbar-spacer"></div>
     <div class="topbar-actions">
-      <button class="topbar-icon-btn" title="Déconnexion" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i></button>
+      <button class="topbar-icon-btn" title="Sign out" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i></button>
       <div class="topbar-user">
         <div class="avatar" id="nav-avatar">A</div>
         <div class="user-info">
@@ -154,7 +154,7 @@
 
         <div style="display:flex;flex-direction:column;gap:20px;">
 
-          <!-- Change Status: accessible aux Admin et Employés -->
+          <!-- Change Status: accessible to Admin and Employees -->
           <div class="detail-section">
             <h3><i class="fa-solid fa-bolt"></i> Change Status</h3>
             <div style="display:flex;flex-direction:column;gap:10px;">

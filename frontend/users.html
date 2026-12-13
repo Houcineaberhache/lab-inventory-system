@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gestion des utilisateurs — LabInventory</title>
+  <title>User Management — LabInventory</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <link rel="stylesheet" href="style.css" />
   <style>
@@ -40,7 +40,7 @@
 <!-- ========= SIDEBAR ========= -->
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="logo-icon">🔬</div>
+    <div class="logo-icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v5.5L4.5 18a1.5 1.5 0 0 0 1.3 2.25h12.4a1.5 1.5 0 0 0 1.3-2.25L14 8.5V3"/><path d="M6.3 15h11.4"/></svg></div>
     <div class="logo-text">LabInventory<span>Cloud Management</span></div>
   </div>
   <p class="nav-section-label">Menu</p>
@@ -49,13 +49,13 @@
     <li><a href="equipment-list.html" class="nav-item"><i class="fa-solid fa-boxes-stacked"></i> Equipment</a></li>
     <li data-admin-only><a href="add-equipment.html" class="nav-item"><i class="fa-solid fa-plus-circle"></i> Add Equipment</a></li>
     <li><a href="analytics.html" class="nav-item"><i class="fa-solid fa-chart-bar"></i> Analytics</a></li>
-    <li data-admin-only><a href="users.html" class="nav-item active"><i class="fa-solid fa-users-gear"></i> Gestion des utilisateurs</a></li>
+    <li data-admin-only><a href="users.html" class="nav-item active"><i class="fa-solid fa-users-gear"></i> User Management</a></li>
   </ul>
   <p class="nav-section-label">General</p>
   <ul>
     <li><a href="settings.html" class="nav-item"><i class="fa-solid fa-gear"></i> Settings</a></li>
     <li><a href="help.html" class="nav-item"><i class="fa-solid fa-circle-question"></i> Help</a></li>
-    <li><a href="#" class="nav-item" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</a></li>
+    <li><a href="#" class="nav-item" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i> Sign out</a></li>
   </ul>
   <div class="sidebar-promo">
     <h4>☁️ AWS Status</h4>
@@ -69,11 +69,11 @@
   <header class="topbar">
     <div class="topbar-search">
       <i class="fa-solid fa-magnifying-glass"></i>
-      <input type="text" id="user-search" placeholder="Rechercher un utilisateur…" />
+      <input type="text" id="user-search" placeholder="Search users…" />
     </div>
     <div class="topbar-spacer"></div>
     <div class="topbar-actions">
-      <button class="topbar-icon-btn" title="Déconnexion" data-logout-btn>
+      <button class="topbar-icon-btn" title="Sign out" data-logout-btn>
         <i class="fa-solid fa-right-from-bracket"></i>
       </button>
       <div class="topbar-user">
@@ -89,8 +89,8 @@
   <main class="page-content">
     <div class="page-header" id="users-page-header" style="display:none;">
       <div class="page-header-left">
-        <h1>Gestion des utilisateurs</h1>
-        <p>Créer, consulter, désactiver ou réactiver les comptes du laboratoire.</p>
+        <h1>User Management</h1>
+        <p>Create, view, deactivate, or reactivate laboratory accounts.</p>
       </div>
       <div class="page-header-actions">
         <a href="dashboard.html" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
@@ -100,7 +100,7 @@
     <div id="alert-area"></div>
 
     <div id="access-denied" class="alert alert-danger" style="display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-      <span><i class="fa-solid fa-ban"></i> Accès refusé : cette page est réservée aux administrateurs.</span>
+      <span><i class="fa-solid fa-ban"></i> Access denied: this page is restricted to administrators.</span>
       <a href="dashboard.html" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
     </div>
 
@@ -108,25 +108,25 @@
       <!-- Users table -->
       <div class="table-card">
         <div class="table-card-header">
-          <div class="table-card-title"><i class="fa-solid fa-users" style="color:var(--purple-600);margin-right:8px;"></i>Comptes enregistrés</div>
+          <div class="table-card-title"><i class="fa-solid fa-users" style="color:var(--primary);margin-right:8px;"></i>Registered Accounts</div>
           <span id="users-count" style="font-size:.78rem;color:var(--text-light);">—</span>
         </div>
         <div style="overflow-x:auto;">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Nom</th>
+                <th>Name</th>
                 <th>Email</th>
-                <th>Rôle</th>
-                <th>Statut</th>
-                <th>Date de création</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Created Date</th>
                 <th>Action</th>
               </tr>
             </thead>
             <tbody id="users-tbody">
               <tr>
                 <td colspan="6" style="text-align:center;padding:30px;color:var(--text-light);">
-                  <i class="fa-solid fa-spinner fa-spin"></i> Chargement…
+                  <i class="fa-solid fa-spinner fa-spin"></i> Loading…
                 </td>
               </tr>
             </tbody>
@@ -137,37 +137,37 @@
       <!-- Create User Form -->
       <div class="form-card">
         <div class="form-card-header">
-          <h2><i class="fa-solid fa-user-plus" style="margin-right:8px;"></i>Nouvel utilisateur</h2>
-          <p>Créer un compte administrateur ou employé.</p>
+          <h2><i class="fa-solid fa-user-plus" style="margin-right:8px;"></i>New User</h2>
+          <p>Create an administrator or employee account.</p>
         </div>
         <form id="create-user-form" novalidate>
           <div class="form-card-body" style="display:flex;flex-direction:column;gap:16px;">
             <div class="form-group">
-              <label class="form-label" for="u-username">Nom d'utilisateur <span>*</span></label>
-              <input type="text" id="u-username" class="form-control" minlength="3" maxlength="50" placeholder="3 à 50 caractères" required />
+              <label class="form-label" for="u-username">Username <span>*</span></label>
+              <input type="text" id="u-username" class="form-control" minlength="3" maxlength="50" placeholder="3 to 50 characters" required />
             </div>
 
             <div class="form-group">
               <label class="form-label" for="u-email">Email <span>*</span></label>
-              <input type="email" id="u-email" class="form-control" placeholder="ex. sara@lab.com" required />
+              <input type="email" id="u-email" class="form-control" placeholder="e.g. sara@lab.com" required />
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="u-password">Mot de passe <span>*</span></label>
-              <input type="password" id="u-password" class="form-control" minlength="8" placeholder="8 caractères minimum" required />
+              <label class="form-label" for="u-password">Password <span>*</span></label>
+              <input type="password" id="u-password" class="form-control" minlength="8" placeholder="Minimum 8 characters" required />
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="u-role">Rôle <span>*</span></label>
+              <label class="form-label" for="u-role">Role <span>*</span></label>
               <select id="u-role" class="form-control" required>
-                <option value="employee">employee (Employé)</option>
-                <option value="admin">admin (Administrateur)</option>
+                <option value="employee">employee (Employee)</option>
+                <option value="admin">admin (Administrator)</option>
               </select>
             </div>
           </div>
           <div class="form-card-footer">
             <button type="submit" class="btn btn-primary" id="create-btn" style="width:100%;justify-content:center;">
-              <i class="fa-solid fa-plus"></i> Créer le compte
+              <i class="fa-solid fa-plus"></i> Create Account
             </button>
           </div>
         </form>
@@ -198,7 +198,7 @@
 
   function formatDate(iso) {
     if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('fr-FR', {
+    return new Date(iso).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -215,7 +215,7 @@
         )
       : list;
 
-    document.getElementById('users-count').textContent = `${filtered.length} compte(s)`;
+    document.getElementById('users-count').textContent = `${filtered.length} account(s)`;
     tbody.innerHTML = '';
 
     if (filtered.length === 0) {
@@ -225,7 +225,7 @@
       td.style.textAlign = 'center';
       td.style.padding = '30px';
       td.style.color = 'var(--text-light)';
-      td.textContent = 'Aucun utilisateur trouvé.';
+      td.textContent = 'No users found.';
       tr.appendChild(td);
       tbody.appendChild(tr);
       return;
@@ -240,9 +240,9 @@
       tdName.textContent = u.username;
       if (currentUser && u.id === currentUser.id) {
         const you = document.createElement('span');
-        you.textContent = ' (vous)';
+        you.textContent = ' (you)';
         you.style.fontSize = '.72rem';
-        you.style.color = 'var(--purple-600)';
+        you.style.color = 'var(--primary)';
         tdName.appendChild(you);
       }
 
@@ -261,7 +261,7 @@
       const tdStatus = document.createElement('td');
       const statusSpan = document.createElement('span');
       statusSpan.className = `badge ${u.is_active ? 'badge-available' : 'badge-outofservice'}`;
-      statusSpan.textContent = u.is_active ? 'Actif' : 'Désactivé';
+      statusSpan.textContent = u.is_active ? 'Active' : 'Disabled';
       tdStatus.appendChild(statusSpan);
 
       // Created date
@@ -274,15 +274,15 @@
       btn.type = 'button';
       if (u.is_active) {
         btn.className = 'btn btn-danger btn-sm';
-        btn.textContent = 'Désactiver';
+        btn.textContent = 'Deactivate';
         if (currentUser && u.id === currentUser.id) {
           btn.disabled = true;
-          btn.title = 'Vous ne pouvez pas désactiver votre propre compte';
+          btn.title = 'You cannot deactivate your own account';
         }
         btn.addEventListener('click', () => toggleUserStatus(u.id, false));
       } else {
         btn.className = 'btn btn-primary btn-sm';
-        btn.textContent = 'Réactiver';
+        btn.textContent = 'Reactivate';
         btn.addEventListener('click', () => toggleUserStatus(u.id, true));
       }
       tdAction.appendChild(btn);
@@ -301,7 +301,7 @@
     const res = await api('/api/users');
     if (!res) return;
     if (!res.ok) {
-      showAlert('Impossible de charger la liste des utilisateurs.', 'danger');
+      showAlert('Unable to load user list.', 'danger');
       return;
     }
     allUsers = await res.json();
@@ -318,7 +318,7 @@
 
     if (res.ok) {
       showAlert(
-        activate ? 'Compte réactivé avec succès.' : 'Compte désactivé avec succès.',
+        activate ? 'Account reactivated successfully.' : 'Account deactivated successfully.',
         'success'
       );
       await loadUsers();
@@ -326,11 +326,11 @@
     }
 
     if (res.status === 400) {
-      showAlert('Vous ne pouvez pas désactiver votre propre compte', 'danger');
+      showAlert('You cannot deactivate your own account', 'danger');
     } else if (res.status === 404) {
-      showAlert('Utilisateur introuvable.', 'danger');
+      showAlert('User not found.', 'danger');
     } else {
-      showAlert('Erreur lors de la mise à jour du compte.', 'danger');
+      showAlert('Error updating account.', 'danger');
     }
   }
 
@@ -347,13 +347,13 @@
 
     // Client-side validation matching backend constraints
     if (username.length < 3 || username.length > 50 || !email || password.length < 8) {
-      showAlert('Données invalides', 'danger');
+      showAlert('Invalid data', 'danger');
       return;
     }
 
     const btn = document.getElementById('create-btn');
     btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Création…';
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creating…';
 
     try {
       const res = await api('/api/users', {
@@ -363,34 +363,34 @@
 
       if (res) {
         if (res.status === 201 || res.ok) {
-          showAlert(`Compte "${username}" créé avec succès.`, 'success');
+          showAlert(`Account "${username}" created successfully.`, 'success');
           document.getElementById('create-user-form').reset();
           await loadUsers();
         } else if (res.status === 409) {
-          showAlert('Ce nom ou cet email existe déjà', 'danger');
+          showAlert('This username or email already exists', 'danger');
         } else if (res.status === 422) {
-          showAlert('Données invalides', 'danger');
+          showAlert('Invalid data', 'danger');
         } else {
-          showAlert('Erreur lors de la création du compte.', 'danger');
+          showAlert('Error creating account.', 'danger');
         }
       }
     } catch (_) {
-      showAlert('Impossible de joindre le serveur.', 'danger');
+      showAlert('Unable to reach the server.', 'danger');
     }
 
     btn.disabled = false;
-    btn.innerHTML = '<i class="fa-solid fa-plus"></i> Créer le compte';
+    btn.innerHTML = '<i class="fa-solid fa-plus"></i> Create Account';
   });
 
   (async function init() {
     try {
       currentUser = await requireLogin();
     } catch (_) {
-      showAlert("Impossible de joindre l'API (/api/auth/me). Lancez le backend FastAPI et ouvrez /app/users.html", 'warning');
+      showAlert("Unable to reach the API (/api/auth/me). Start the FastAPI backend and open /app/users.html", 'warning');
       return;
     }
     if (!currentUser) {
-      showAlert("Session non vérifiée ou backend FastAPI non démarré (ouvrez /app/login.html).", 'warning');
+      showAlert("Session not verified or FastAPI backend not running (open /app/login.html).", 'warning');
       return;
     }
 
