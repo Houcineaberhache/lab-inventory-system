@@ -4,35 +4,82 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Equipment List — Lab Inventory</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
   <link rel="stylesheet" href="style.css" />
   <style>
+    /* Keep style.css layout intact alongside Bootstrap 5 reboot */
+    ul { margin: 0; padding: 0; }
+    p { margin-bottom: 0; }
+    .btn-primary:hover { color: #FFFFFF; }
+    .btn-outline:hover { color: var(--text-dark); }
+    .btn-danger:hover { color: #FFFFFF; }
+
     .modal-overlay {
-      display: none; position: fixed; inset: 0;
-      background: rgba(30,27,75,.5); backdrop-filter: blur(4px);
-      z-index: 999; align-items: center; justify-content: center;
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(3px);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
     }
     .modal-overlay.open { display: flex; }
     .modal-box {
-      background: #fff; border-radius: var(--radius-md);
-      padding: 32px 28px; max-width: 400px; width: 90%;
-      box-shadow: 0 20px 60px rgba(109,40,217,.3);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 28px 24px;
+      max-width: 400px;
+      width: 90%;
+      box-shadow: 0 20px 48px rgba(15, 23, 42, 0.18);
       text-align: center;
     }
-    .modal-icon { font-size: 2.5rem; margin-bottom: 14px; }
-    .modal-title { font-size: 1.1rem; font-weight: 700; color: var(--text-dark); margin-bottom: 8px; }
-    .modal-desc  { font-size: .85rem; color: var(--text-light); margin-bottom: 24px; }
+    .modal-icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: var(--danger-soft);
+      color: var(--danger);
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+    }
+    .modal-title { font-size: 1.05rem; font-weight: 700; color: var(--text-dark); margin-bottom: 8px; }
+    .modal-desc  { font-size: 0.85rem; color: var(--text-light); margin-bottom: 22px; }
     .modal-actions { display: flex; gap: 10px; justify-content: center; }
 
     .view-toggle { display: flex; gap: 4px; }
     .view-btn {
-      width: 36px; height: 36px; border-radius: var(--radius-sm);
-      display: grid; place-items: center; font-size: .9rem;
-      background: var(--purple-50); border: 1.5px solid var(--border);
-      color: var(--text-mid); cursor: pointer; transition: var(--transition);
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      display: grid;
+      place-items: center;
+      font-size: 0.92rem;
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      color: var(--text-mid);
+      cursor: pointer;
+      transition: var(--transition);
     }
     .view-btn.active, .view-btn:hover {
-      background: var(--purple-700); border-color: var(--purple-700); color: #fff;
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+    .serial-code {
+      font-size: 0.75rem;
+      background: var(--bg-subtle);
+      color: var(--text-dark);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
   </style>
 </head>
@@ -46,40 +93,35 @@
   </div>
   <p class="nav-section-label">Menu</p>
   <ul>
-    <li><a href="dashboard.html" class="nav-item"><i class="fa-solid fa-gauge-high"></i> Dashboard</a></li>
-    <li><a href="equipment-list.html" class="nav-item active"><i class="fa-solid fa-boxes-stacked"></i> Equipment</a></li>
-    <li data-admin-only><a href="add-equipment.html" class="nav-item"><i class="fa-solid fa-plus-circle"></i> Add Equipment</a></li>
-    <li><a href="analytics.html" class="nav-item"><i class="fa-solid fa-chart-bar"></i> Analytics</a></li>
-    <li data-admin-only><a href="users.html" class="nav-item"><i class="fa-solid fa-users-gear"></i> User Management</a></li>
+    <li><a href="dashboard.html" class="nav-item"><i class="bi bi-speedometer2" aria-hidden="true"></i> Dashboard</a></li>
+    <li><a href="equipment-list.html" class="nav-item active"><i class="bi bi-box-seam" aria-hidden="true"></i> Equipment</a></li>
+    <li data-admin-only><a href="add-equipment.html" class="nav-item"><i class="bi bi-plus-circle" aria-hidden="true"></i> Add Equipment</a></li>
+    <li><a href="analytics.html" class="nav-item"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> Analytics</a></li>
+    <li data-admin-only><a href="users.html" class="nav-item"><i class="bi bi-people" aria-hidden="true"></i> User Management</a></li>
   </ul>
   <p class="nav-section-label">General</p>
   <ul>
-    <li><a href="settings.html" class="nav-item"><i class="fa-solid fa-gear"></i> Settings</a></li>
-    <li><a href="help.html" class="nav-item"><i class="fa-solid fa-circle-question"></i> Help</a></li>
-    <li><a href="#" class="nav-item" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i> Sign out</a></li>
+    <li><a href="settings.html" class="nav-item"><i class="bi bi-gear" aria-hidden="true"></i> Settings</a></li>
+    <li><a href="help.html" class="nav-item"><i class="bi bi-question-circle" aria-hidden="true"></i> Help</a></li>
+    <li><a href="#" class="nav-item" data-logout-btn><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Sign out</a></li>
   </ul>
-  <div class="sidebar-promo">
-    <h4>☁️ AWS Status</h4>
-    <p>Elastic Beanstalk &amp; RDS PostgreSQL running normally.</p>
-    <a href="https://console.aws.amazon.com" target="_blank" class="btn-promo">Open AWS Console</a>
-  </div>
 </aside>
 
 <!-- ========= MAIN ========= -->
 <div class="main-wrapper">
   <header class="topbar">
     <div class="topbar-search">
-      <i class="fa-solid fa-magnifying-glass"></i>
-      <input type="text" id="top-search" placeholder="Search equipment…" />
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input type="text" id="top-search" placeholder="Search equipment..." aria-label="Search equipment" />
     </div>
     <div class="topbar-spacer"></div>
     <div class="topbar-actions">
-      <button class="topbar-icon-btn" title="Sign out" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i></button>
+      <button type="button" class="topbar-icon-btn" title="Sign out" aria-label="Sign out" data-logout-btn><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button>
       <div class="topbar-user">
         <div class="avatar" id="nav-avatar">A</div>
         <div class="user-info">
-          <div class="user-name" id="nav-username">…</div>
-          <div class="user-role" id="nav-userrole">…</div>
+          <div class="user-name" id="nav-username">...</div>
+          <div class="user-role" id="nav-userrole">...</div>
         </div>
       </div>
     </div>
@@ -93,7 +135,7 @@
         <p>Browse, filter and manage all laboratory equipment.</p>
       </div>
       <div class="page-header-actions">
-        <a href="add-equipment.html" class="btn btn-primary" data-admin-only><i class="fa-solid fa-plus"></i> Add Equipment</a>
+        <a href="add-equipment.html" class="btn btn-primary" data-admin-only><i class="bi bi-plus-lg" aria-hidden="true"></i> Add Equipment</a>
       </div>
     </div>
 
@@ -101,28 +143,22 @@
 
     <div class="filters-bar">
       <div class="filter-search">
-        <i class="fa-solid fa-magnifying-glass"></i>
-        <input type="text" id="search-input" placeholder="Search by name or serial…" oninput="applyFilters()" />
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="text" id="search-input" placeholder="Search by name or serial..." aria-label="Search by name or serial" oninput="applyFilters()" />
       </div>
-      <select class="filter-select" id="filter-category" onchange="applyFilters()">
+      <select class="filter-select" id="filter-category" aria-label="Filter by category" onchange="applyFilters()">
         <option value="">All Categories</option>
-        <option>Computer</option>
-        <option>Monitor</option>
-        <option>Printer</option>
-        <option>Projector</option>
-        <option>Scanner</option>
-        <option>Other</option>
       </select>
-      <select class="filter-select" id="filter-status" onchange="applyFilters()">
+      <select class="filter-select" id="filter-status" aria-label="Filter by status" onchange="applyFilters()">
         <option value="">All Statuses</option>
-        <option>Available</option>
-        <option>In Use</option>
-        <option>Under Maintenance</option>
-        <option>Out of Service</option>
+        <option value="Available">Available</option>
+        <option value="In Use">In Use</option>
+        <option value="Under Maintenance">Under Maintenance</option>
+        <option value="Out of Service">Out of Service</option>
       </select>
       <div class="ms-auto view-toggle">
-        <button class="view-btn" id="btn-grid" onclick="setView('grid')" title="Grid view"><i class="fa-solid fa-th-large"></i></button>
-        <button class="view-btn active" id="btn-list" onclick="setView('list')" title="Table view"><i class="fa-solid fa-list"></i></button>
+        <button type="button" class="view-btn" id="btn-grid" onclick="setView('grid')" title="Grid view" aria-label="Grid view"><i class="bi bi-grid" aria-hidden="true"></i></button>
+        <button type="button" class="view-btn active" id="btn-list" onclick="setView('list')" title="Table view" aria-label="Table view"><i class="bi bi-list-ul" aria-hidden="true"></i></button>
       </div>
     </div>
 
@@ -131,7 +167,7 @@
     <div class="equipment-grid" id="grid-view"></div>
 
     <div class="table-card" id="list-view">
-      <div style="overflow-x:auto;">
+      <div class="table-scroll">
         <table class="data-table">
           <thead>
             <tr>
@@ -147,7 +183,7 @@
           </thead>
           <tbody id="table-body">
             <tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-light);">
-              <i class="fa-solid fa-spinner fa-spin"></i> Loading…
+              <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Loading...
             </td></tr>
           </tbody>
         </table>
@@ -158,14 +194,14 @@
 </div>
 
 <!-- Delete confirmation modal -->
-<div class="modal-overlay" id="del-modal">
+<div class="modal-overlay" id="del-modal" role="dialog" aria-modal="true" aria-labelledby="del-modal-title">
   <div class="modal-box">
-    <div class="modal-icon">🗑️</div>
-    <div class="modal-title">Delete Equipment?</div>
+    <div class="modal-icon"><i class="bi bi-trash3" aria-hidden="true"></i></div>
+    <div class="modal-title" id="del-modal-title">Delete Equipment?</div>
     <div class="modal-desc" id="del-modal-desc">This action cannot be undone.</div>
     <div class="modal-actions">
-      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-danger" id="del-confirm-btn">Delete</button>
+      <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button type="button" class="btn btn-danger" id="del-confirm-btn">Delete</button>
     </div>
   </div>
 </div>
@@ -179,10 +215,10 @@
 
   function createStatusBadge(s) {
     const map = {
-      'Available': 'badge-available',
-      'In Use': 'badge-inuse',
+      'Available':         'badge-available',
+      'In Use':            'badge-inuse',
       'Under Maintenance': 'badge-maintenance',
-      'Out of Service': 'badge-outofservice',
+      'Out of Service':    'badge-outofservice',
     };
     const span = document.createElement('span');
     span.className = `badge ${map[s] || ''}`;
@@ -190,11 +226,52 @@
     return span;
   }
 
-  function categoryIcon(c) {
-    const m = { Computer:'🖥️', Monitor:'🖱️', Printer:'🖨️', Projector:'📽️', Scanner:'📠', Other:'🔧' };
-    return m[c] || '🔬';
+  function categoryIconClass(c) {
+    const key = String(c || '').trim().toLowerCase();
+    const m = {
+      computer:  'bi-pc-display',
+      computers: 'bi-pc-display',
+      monitor:   'bi-display',
+      monitors:  'bi-display',
+      printer:   'bi-printer',
+      printers:  'bi-printer',
+      projector: 'bi-projector',
+      projectors:'bi-projector',
+      scanner:   'bi-hdd',
+      scanners:  'bi-hdd',
+    };
+    return m[key] || 'bi-tools';
   }
-  function fmtDate(d) { return d ? new Date(d).toLocaleDateString() : '—'; }
+
+  function fmtDate(d) {
+    return d ? new Date(d).toLocaleDateString() : '—';
+  }
+
+  function populateCategoryFilter(items) {
+    const select = document.getElementById('filter-category');
+    if (!select) return;
+    const prev = select.value;
+    const categories = Array.from(
+      new Set(items.map(e => (e.category || '').trim()).filter(Boolean))
+    ).sort((a, b) => a.localeCompare(b));
+
+    select.innerHTML = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = '';
+    allOpt.textContent = 'All Categories';
+    select.appendChild(allOpt);
+
+    categories.forEach(cat => {
+      const opt = document.createElement('option');
+      opt.value = cat;
+      opt.textContent = cat;
+      select.appendChild(opt);
+    });
+
+    if (categories.includes(prev)) {
+      select.value = prev;
+    }
+  }
 
   async function loadEquipment() {
     currentUser = await requireLogin();
@@ -204,6 +281,7 @@
       const r = await api('/api/equipment');
       if (!r || !r.ok) throw new Error();
       allEquipment = await r.json();
+      populateCategoryFilter(allEquipment);
       applyFilters();
     } catch (_) {
       document.getElementById('table-body').innerHTML =
@@ -212,7 +290,7 @@
   }
 
   function applyFilters() {
-    const q   = (document.getElementById('search-input').value || document.getElementById('top-search').value).toLowerCase();
+    const q   = (document.getElementById('search-input').value || document.getElementById('top-search').value).trim().toLowerCase();
     const cat = document.getElementById('filter-category').value;
     const st  = document.getElementById('filter-status').value;
 
@@ -230,14 +308,18 @@
     renderTable(filtered);
   }
 
-  document.getElementById('top-search').addEventListener('input', applyFilters);
+  document.getElementById('top-search').addEventListener('input', (ev) => {
+    const searchInput = document.getElementById('search-input');
+    if (searchInput) searchInput.value = ev.target.value;
+    applyFilters();
+  });
 
   function renderGrid(items) {
     const el = document.getElementById('grid-view');
     el.innerHTML = '';
 
     if (items.length === 0) {
-      el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><i class="fa-solid fa-box-open"></i><h3>No equipment found</h3><p>Try adjusting your filters.</p></div>`;
+      el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><i class="bi bi-inbox" aria-hidden="true"></i><h3>No equipment found</h3><p>Try adjusting your filters.</p></div>`;
       return;
     }
 
@@ -251,7 +333,10 @@
       header.className = 'equip-card-header';
       const iconDiv = document.createElement('div');
       iconDiv.className = 'equip-icon';
-      iconDiv.textContent = categoryIcon(e.category);
+      const iconEl = document.createElement('i');
+      iconEl.className = `bi ${categoryIconClass(e.category)}`;
+      iconEl.setAttribute('aria-hidden', 'true');
+      iconDiv.appendChild(iconEl);
       header.appendChild(iconDiv);
 
       const nameDiv = document.createElement('div');
@@ -267,17 +352,17 @@
 
       const r1 = document.createElement('div');
       r1.className = 'equip-info-row';
-      r1.innerHTML = '<i class="fa-solid fa-barcode"></i> ';
+      r1.innerHTML = '<i class="bi bi-upc-scan" aria-hidden="true"></i> ';
       r1.appendChild(document.createTextNode(e.serial_number || ''));
 
       const r2 = document.createElement('div');
       r2.className = 'equip-info-row';
-      r2.innerHTML = '<i class="fa-solid fa-location-dot"></i> ';
+      r2.innerHTML = '<i class="bi bi-geo-alt" aria-hidden="true"></i> ';
       r2.appendChild(document.createTextNode(e.location || '—'));
 
       const r3 = document.createElement('div');
       r3.className = 'equip-info-row';
-      r3.innerHTML = '<i class="fa-solid fa-calendar"></i> ';
+      r3.innerHTML = '<i class="bi bi-calendar3" aria-hidden="true"></i> ';
       r3.appendChild(document.createTextNode(fmtDate(e.purchase_date)));
 
       infoDiv.append(r1, r2, r3);
@@ -289,20 +374,22 @@
       const viewBtn = document.createElement('a');
       viewBtn.href = `equipment-detail.html?id=${encodeURIComponent(e.id)}`;
       viewBtn.className = 'btn btn-outline btn-sm';
-      viewBtn.innerHTML = '<i class="fa-solid fa-eye"></i> View';
+      viewBtn.innerHTML = '<i class="bi bi-eye" aria-hidden="true"></i> View';
       footer.appendChild(viewBtn);
 
       if (isAdmin) {
         const editBtn = document.createElement('a');
         editBtn.href = `edit-equipment.html?id=${encodeURIComponent(e.id)}`;
         editBtn.className = 'btn btn-primary btn-sm';
-        editBtn.innerHTML = '<i class="fa-solid fa-pen"></i> Edit';
+        editBtn.innerHTML = '<i class="bi bi-pencil" aria-hidden="true"></i> Edit';
         footer.appendChild(editBtn);
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'btn btn-danger btn-sm';
-        delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+        delBtn.title = 'Delete equipment';
+        delBtn.setAttribute('aria-label', `Delete ${e.name || 'equipment'}`);
+        delBtn.innerHTML = '<i class="bi bi-trash3" aria-hidden="true"></i>';
         delBtn.addEventListener('click', () => confirmDelete(e.id, e.name));
         footer.appendChild(delBtn);
       }
@@ -317,7 +404,7 @@
     tbody.innerHTML = '';
 
     if (items.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fa-solid fa-box-open"></i><h3>No equipment found</h3></div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="bi bi-inbox" aria-hidden="true"></i><h3>No equipment found</h3><p>Try adjusting your search or filter criteria.</p></div></td></tr>`;
       return;
     }
 
@@ -327,19 +414,19 @@
       const tr = document.createElement('tr');
 
       const tdId = document.createElement('td');
-      tdId.style.cssText = 'font-size:.75rem;color:var(--text-light);';
+      tdId.style.cssText = 'font-size:.75rem;color:var(--text-light);font-variant-numeric:tabular-nums;';
       tdId.textContent = `#${e.id}`;
 
       const tdName = document.createElement('td');
       tdName.className = 'cell-name';
-      tdName.textContent = `${categoryIcon(e.category)} ${e.name || ''}`;
+      tdName.textContent = e.name || '';
 
       const tdCat = document.createElement('td');
       tdCat.textContent = e.category || '';
 
       const tdSerial = document.createElement('td');
       const code = document.createElement('code');
-      code.style.cssText = 'font-size:.75rem;background:var(--purple-50);padding:2px 7px;border-radius:4px;';
+      code.className = 'serial-code';
       code.textContent = e.serial_number || '';
       tdSerial.appendChild(code);
 
@@ -353,11 +440,14 @@
       tdStatus.appendChild(createStatusBadge(e.status));
 
       const tdActions = document.createElement('td');
+      tdActions.style.whiteSpace = 'nowrap';
       const viewBtn = document.createElement('a');
       viewBtn.href = `equipment-detail.html?id=${encodeURIComponent(e.id)}`;
       viewBtn.className = 'btn btn-outline btn-sm';
       viewBtn.style.marginRight = '4px';
-      viewBtn.innerHTML = '<i class="fa-solid fa-eye"></i>';
+      viewBtn.title = 'View details';
+      viewBtn.setAttribute('aria-label', `View ${e.name || 'equipment'}`);
+      viewBtn.innerHTML = '<i class="bi bi-eye" aria-hidden="true"></i>';
       tdActions.appendChild(viewBtn);
 
       if (isAdmin) {
@@ -365,13 +455,17 @@
         editBtn.href = `edit-equipment.html?id=${encodeURIComponent(e.id)}`;
         editBtn.className = 'btn btn-primary btn-sm';
         editBtn.style.marginRight = '4px';
-        editBtn.innerHTML = '<i class="fa-solid fa-pen"></i>';
+        editBtn.title = 'Edit equipment';
+        editBtn.setAttribute('aria-label', `Edit ${e.name || 'equipment'}`);
+        editBtn.innerHTML = '<i class="bi bi-pencil" aria-hidden="true"></i>';
         tdActions.appendChild(editBtn);
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'btn btn-danger btn-sm';
-        delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+        delBtn.title = 'Delete equipment';
+        delBtn.setAttribute('aria-label', `Delete ${e.name || 'equipment'}`);
+        delBtn.innerHTML = '<i class="bi bi-trash3" aria-hidden="true"></i>';
         delBtn.addEventListener('click', () => confirmDelete(e.id, e.name));
         tdActions.appendChild(delBtn);
       }
@@ -405,6 +499,7 @@
       const r = await api(`/api/equipment/${deleteId}`, { method: 'DELETE' });
       if (r && r.ok) {
         allEquipment = allEquipment.filter(e => e.id !== deleteId);
+        populateCategoryFilter(allEquipment);
         applyFilters();
         showAlert('Equipment deleted successfully.', 'success');
       } else if (r) {
@@ -422,7 +517,8 @@
     const box = document.createElement('div');
     box.className = `alert alert-${type}`;
     const ic = document.createElement('i');
-    ic.className = `fa-solid fa-circle-${type === 'success' ? 'check' : 'exclamation'}`;
+    ic.className = `bi ${type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-circle-fill'}`;
+    ic.setAttribute('aria-hidden', 'true');
     const sp = document.createElement('span');
     sp.textContent = msg;
     box.append(ic, sp);
@@ -433,6 +529,7 @@
   const initialQuery = new URLSearchParams(location.search).get('q');
   if (initialQuery) {
     document.getElementById('search-input').value = initialQuery;
+    document.getElementById('top-search').value = initialQuery;
   }
 
   loadEquipment();
