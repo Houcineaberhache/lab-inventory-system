@@ -3,10 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>User Management — LabInventory</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <title>User Management — Lab Inventory</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
   <link rel="stylesheet" href="style.css" />
   <style>
+    /* Keep style.css layout intact alongside Bootstrap 5 reboot */
+    ul { margin: 0; padding: 0; }
+    p { margin-bottom: 0; }
+    .btn-primary:hover { color: #FFFFFF; }
+    .btn-outline:hover { color: var(--text-dark); }
+    .btn-danger:hover { color: #FFFFFF; }
+
     .users-layout {
       display: grid;
       grid-template-columns: 1fr 360px;
@@ -17,18 +24,16 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 4px 11px;
-      border-radius: 20px;
-      font-size: .72rem;
-      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
     }
-    .role-admin    { background: var(--purple-100); color: var(--purple-800); }
-    .role-employee { background: #e0f2fe; color: #0369a1; }
-    .btn[disabled] {
-      opacity: .45;
-      cursor: not-allowed;
-      transform: none !important;
-      box-shadow: none !important;
+    .role-admin    { background: var(--primary-soft); color: var(--primary); }
+    .role-employee { background: var(--bg-subtle); color: var(--text-mid); }
+    .own-account-note {
+      font-size: 0.76rem;
+      color: var(--text-light);
     }
     @media (max-width: 1080px) {
       .users-layout { grid-template-columns: 1fr; }
@@ -43,44 +48,39 @@
     <div class="logo-icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v5.5L4.5 18a1.5 1.5 0 0 0 1.3 2.25h12.4a1.5 1.5 0 0 0 1.3-2.25L14 8.5V3"/><path d="M6.3 15h11.4"/></svg></div>
     <div class="logo-text">LabInventory<span>Cloud Management</span></div>
   </div>
+
   <p class="nav-section-label">Menu</p>
   <ul>
-    <li><a href="dashboard.html" class="nav-item"><i class="fa-solid fa-gauge-high"></i> Dashboard</a></li>
-    <li><a href="equipment-list.html" class="nav-item"><i class="fa-solid fa-boxes-stacked"></i> Equipment</a></li>
-    <li data-admin-only><a href="add-equipment.html" class="nav-item"><i class="fa-solid fa-plus-circle"></i> Add Equipment</a></li>
-    <li><a href="analytics.html" class="nav-item"><i class="fa-solid fa-chart-bar"></i> Analytics</a></li>
-    <li data-admin-only><a href="users.html" class="nav-item active"><i class="fa-solid fa-users-gear"></i> User Management</a></li>
+    <li><a href="dashboard.html" class="nav-item"><i class="bi bi-speedometer2" aria-hidden="true"></i> Dashboard</a></li>
+    <li><a href="equipment-list.html" class="nav-item"><i class="bi bi-box-seam" aria-hidden="true"></i> Equipment</a></li>
+    <li data-admin-only><a href="add-equipment.html" class="nav-item"><i class="bi bi-plus-circle" aria-hidden="true"></i> Add Equipment</a></li>
+    <li><a href="analytics.html" class="nav-item"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> Analytics</a></li>
+    <li data-admin-only><a href="users.html" class="nav-item active"><i class="bi bi-people" aria-hidden="true"></i> User Management</a></li>
   </ul>
+
   <p class="nav-section-label">General</p>
   <ul>
-    <li><a href="settings.html" class="nav-item"><i class="fa-solid fa-gear"></i> Settings</a></li>
-    <li><a href="help.html" class="nav-item"><i class="fa-solid fa-circle-question"></i> Help</a></li>
-    <li><a href="#" class="nav-item" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i> Sign out</a></li>
+    <li><a href="settings.html" class="nav-item"><i class="bi bi-gear" aria-hidden="true"></i> Settings</a></li>
+    <li><a href="help.html" class="nav-item"><i class="bi bi-question-circle" aria-hidden="true"></i> Help</a></li>
+    <li><a href="#" class="nav-item" data-logout-btn><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Sign out</a></li>
   </ul>
-  <div class="sidebar-promo">
-    <h4>☁️ AWS Status</h4>
-    <p>Elastic Beanstalk &amp; RDS PostgreSQL running normally.</p>
-    <a href="https://console.aws.amazon.com" target="_blank" class="btn-promo">Open AWS Console</a>
-  </div>
 </aside>
 
 <!-- ========= MAIN ========= -->
 <div class="main-wrapper">
   <header class="topbar">
     <div class="topbar-search">
-      <i class="fa-solid fa-magnifying-glass"></i>
-      <input type="text" id="user-search" placeholder="Search users…" />
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input type="text" id="user-search" placeholder="Search users..." aria-label="Search users" />
     </div>
     <div class="topbar-spacer"></div>
     <div class="topbar-actions">
-      <button class="topbar-icon-btn" title="Sign out" data-logout-btn>
-        <i class="fa-solid fa-right-from-bracket"></i>
-      </button>
+      <button type="button" class="topbar-icon-btn" title="Sign out" aria-label="Sign out" data-logout-btn><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button>
       <div class="topbar-user">
         <div class="avatar" id="nav-avatar">A</div>
         <div class="user-info">
-          <div class="user-name" id="nav-username">…</div>
-          <div class="user-role" id="nav-userrole">…</div>
+          <div class="user-name" id="nav-username">...</div>
+          <div class="user-role" id="nav-userrole">...</div>
         </div>
       </div>
     </div>
@@ -93,40 +93,40 @@
         <p>Create, view, deactivate, or reactivate laboratory accounts.</p>
       </div>
       <div class="page-header-actions">
-        <a href="dashboard.html" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+        <a href="dashboard.html" class="btn btn-outline"><i class="bi bi-arrow-left" aria-hidden="true"></i> Dashboard</a>
       </div>
     </div>
 
     <div id="alert-area"></div>
 
     <div id="access-denied" class="alert alert-danger" style="display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-      <span><i class="fa-solid fa-ban"></i> Access denied: this page is restricted to administrators.</span>
-      <a href="dashboard.html" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+      <span><i class="bi bi-slash-circle" aria-hidden="true"></i> Access denied: this page is restricted to administrators.</span>
+      <a href="dashboard.html" class="btn btn-outline"><i class="bi bi-arrow-left" aria-hidden="true"></i> Dashboard</a>
     </div>
 
     <div id="users-workspace" class="users-layout" style="display:none;">
       <!-- Users table -->
       <div class="table-card">
         <div class="table-card-header">
-          <div class="table-card-title"><i class="fa-solid fa-users" style="color:var(--primary);margin-right:8px;"></i>Registered Accounts</div>
-          <span id="users-count" style="font-size:.78rem;color:var(--text-light);">—</span>
+          <div class="table-card-title"><i class="bi bi-people" style="color:var(--primary);margin-right:8px;" aria-hidden="true"></i>Registered Accounts</div>
+          <span id="users-count" style="font-size:0.78rem;color:var(--text-light);">—</span>
         </div>
-        <div style="overflow-x:auto;">
+        <div class="table-responsive">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Name</th>
+                <th>Username</th>
                 <th>Email</th>
                 <th>Role</th>
                 <th>Status</th>
-                <th>Created Date</th>
+                <th>Created</th>
                 <th>Action</th>
               </tr>
             </thead>
             <tbody id="users-tbody">
               <tr>
                 <td colspan="6" style="text-align:center;padding:30px;color:var(--text-light);">
-                  <i class="fa-solid fa-spinner fa-spin"></i> Loading…
+                  <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Loading...
                 </td>
               </tr>
             </tbody>
@@ -137,7 +137,7 @@
       <!-- Create User Form -->
       <div class="form-card">
         <div class="form-card-header">
-          <h2><i class="fa-solid fa-user-plus" style="margin-right:8px;"></i>New User</h2>
+          <h2><i class="bi bi-person-plus" style="color:var(--primary);margin-right:8px;" aria-hidden="true"></i>New user</h2>
           <p>Create an administrator or employee account.</p>
         </div>
         <form id="create-user-form" novalidate>
@@ -167,7 +167,7 @@
           </div>
           <div class="form-card-footer">
             <button type="submit" class="btn btn-primary" id="create-btn" style="width:100%;justify-content:center;">
-              <i class="fa-solid fa-plus"></i> Create Account
+              <i class="bi bi-plus-lg" aria-hidden="true"></i> Create Account
             </button>
           </div>
         </form>
@@ -187,7 +187,8 @@
     const box = document.createElement('div');
     box.className = `alert alert-${type}`;
     const icon = document.createElement('i');
-    icon.className = `fa-solid fa-circle-${type === 'success' ? 'check' : 'exclamation'}`;
+    icon.className = `bi ${type === 'success' ? 'bi-check-circle' : 'bi-exclamation-circle'}`;
+    icon.setAttribute('aria-hidden', 'true');
     const text = document.createElement('span');
     text.textContent = msg;
     box.appendChild(icon);
@@ -241,7 +242,7 @@
       if (currentUser && u.id === currentUser.id) {
         const you = document.createElement('span');
         you.textContent = ' (you)';
-        you.style.fontSize = '.72rem';
+        you.style.fontSize = '0.72rem';
         you.style.color = 'var(--primary)';
         tdName.appendChild(you);
       }
@@ -268,24 +269,28 @@
       const tdDate = document.createElement('td');
       tdDate.textContent = formatDate(u.created_at);
 
-      // Action button
+      // Action button (keep current user's own row without a deactivate button)
       const tdAction = document.createElement('td');
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      if (u.is_active) {
-        btn.className = 'btn btn-danger btn-sm';
-        btn.textContent = 'Deactivate';
-        if (currentUser && u.id === currentUser.id) {
-          btn.disabled = true;
-          btn.title = 'You cannot deactivate your own account';
-        }
-        btn.addEventListener('click', () => toggleUserStatus(u.id, false));
+      const isSelf = currentUser && u.id === currentUser.id;
+      if (isSelf) {
+        const note = document.createElement('span');
+        note.className = 'own-account-note';
+        note.textContent = 'Current user';
+        tdAction.appendChild(note);
       } else {
-        btn.className = 'btn btn-primary btn-sm';
-        btn.textContent = 'Reactivate';
-        btn.addEventListener('click', () => toggleUserStatus(u.id, true));
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        if (u.is_active) {
+          btn.className = 'btn btn-danger btn-sm';
+          btn.textContent = 'Deactivate';
+          btn.addEventListener('click', () => toggleUserStatus(u.id, false));
+        } else {
+          btn.className = 'btn btn-primary btn-sm';
+          btn.textContent = 'Activate';
+          btn.addEventListener('click', () => toggleUserStatus(u.id, true));
+        }
+        tdAction.appendChild(btn);
       }
-      tdAction.appendChild(btn);
 
       tr.appendChild(tdName);
       tr.appendChild(tdEmail);
@@ -318,7 +323,7 @@
 
     if (res.ok) {
       showAlert(
-        activate ? 'Account reactivated successfully.' : 'Account deactivated successfully.',
+        activate ? 'Account activated successfully.' : 'Account deactivated successfully.',
         'success'
       );
       await loadUsers();
@@ -347,13 +352,13 @@
 
     // Client-side validation matching backend constraints
     if (username.length < 3 || username.length > 50 || !email || password.length < 8) {
-      showAlert('Invalid data', 'danger');
+      showAlert('Invalid data: username must be 3–50 characters, email is required, and password must be at least 8 characters.', 'danger');
       return;
     }
 
     const btn = document.getElementById('create-btn');
     btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creating…';
+    btn.innerHTML = '<i class="bi bi-arrow-repeat" aria-hidden="true"></i> Creating...';
 
     try {
       const res = await api('/api/users', {
@@ -367,9 +372,9 @@
           document.getElementById('create-user-form').reset();
           await loadUsers();
         } else if (res.status === 409) {
-          showAlert('This username or email already exists', 'danger');
+          showAlert('This username or email already exists.', 'danger');
         } else if (res.status === 422) {
-          showAlert('Invalid data', 'danger');
+          showAlert('Invalid data.', 'danger');
         } else {
           showAlert('Error creating account.', 'danger');
         }
@@ -379,20 +384,17 @@
     }
 
     btn.disabled = false;
-    btn.innerHTML = '<i class="fa-solid fa-plus"></i> Create Account';
+    btn.innerHTML = '<i class="bi bi-plus-lg" aria-hidden="true"></i> Create Account';
   });
 
   (async function init() {
     try {
       currentUser = await requireLogin();
     } catch (_) {
-      showAlert("Unable to reach the API (/api/auth/me). Start the FastAPI backend and open /app/users.html", 'warning');
+      showAlert('Unable to reach the API (/api/auth/me). Start the backend server and try again.', 'warning');
       return;
     }
-    if (!currentUser) {
-      showAlert("Session not verified or FastAPI backend not running (open /app/login.html).", 'warning');
-      return;
-    }
+    if (!currentUser) return;
 
     if (currentUser.role !== 'admin') {
       document.getElementById('access-denied').style.display = 'flex';

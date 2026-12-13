@@ -4,8 +4,65 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Edit Equipment — Lab Inventory</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
   <link rel="stylesheet" href="style.css" />
+  <style>
+    /* Keep style.css layout intact alongside Bootstrap 5 reboot */
+    ul { margin: 0; padding: 0; }
+    p { margin-bottom: 0; }
+    .btn-primary:hover { color: #FFFFFF; }
+    .btn-outline:hover { color: var(--text-dark); }
+    .btn-danger:hover { color: #FFFFFF; }
+
+    .breadcrumb-bar {
+      font-size: 0.8rem;
+      color: var(--text-light);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .breadcrumb-bar a { color: var(--primary); font-weight: 500; }
+    .breadcrumb-bar a:hover { text-decoration: underline; }
+    .form-section-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-mid);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .form-section-title i { color: var(--primary); }
+    .field-error {
+      font-size: 0.76rem;
+      color: var(--danger);
+      display: none;
+    }
+    .field-error.visible { display: block; }
+    .form-control.is-invalid {
+      border-color: var(--danger);
+      background-image: none;
+    }
+    .form-control.is-invalid:focus {
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+    }
+    .loading-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-light);
+    }
+    .loading-state i {
+      font-size: 1.5rem;
+      color: var(--primary);
+      display: block;
+      margin-bottom: 10px;
+    }
+  </style>
 </head>
 <body>
 
@@ -15,166 +72,156 @@
     <div class="logo-icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v5.5L4.5 18a1.5 1.5 0 0 0 1.3 2.25h12.4a1.5 1.5 0 0 0 1.3-2.25L14 8.5V3"/><path d="M6.3 15h11.4"/></svg></div>
     <div class="logo-text">LabInventory<span>Cloud Management</span></div>
   </div>
+
   <p class="nav-section-label">Menu</p>
   <ul>
-    <li><a href="dashboard.html" class="nav-item"><i class="fa-solid fa-gauge-high"></i> Dashboard</a></li>
-    <li><a href="equipment-list.html" class="nav-item active"><i class="fa-solid fa-boxes-stacked"></i> Equipment</a></li>
-    <li data-admin-only><a href="add-equipment.html" class="nav-item"><i class="fa-solid fa-plus-circle"></i> Add Equipment</a></li>
-    <li><a href="analytics.html" class="nav-item"><i class="fa-solid fa-chart-bar"></i> Analytics</a></li>
-    <li data-admin-only><a href="users.html" class="nav-item"><i class="fa-solid fa-users-gear"></i> User Management</a></li>
+    <li><a href="dashboard.html" class="nav-item"><i class="bi bi-speedometer2" aria-hidden="true"></i> Dashboard</a></li>
+    <li><a href="equipment-list.html" class="nav-item active"><i class="bi bi-box-seam" aria-hidden="true"></i> Equipment</a></li>
+    <li data-admin-only><a href="add-equipment.html" class="nav-item"><i class="bi bi-plus-circle" aria-hidden="true"></i> Add Equipment</a></li>
+    <li><a href="analytics.html" class="nav-item"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> Analytics</a></li>
+    <li data-admin-only><a href="users.html" class="nav-item"><i class="bi bi-people" aria-hidden="true"></i> User Management</a></li>
   </ul>
+
   <p class="nav-section-label">General</p>
   <ul>
-    <li><a href="settings.html" class="nav-item"><i class="fa-solid fa-gear"></i> Settings</a></li>
-    <li><a href="help.html" class="nav-item"><i class="fa-solid fa-circle-question"></i> Help</a></li>
-    <li><a href="#" class="nav-item" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i> Sign out</a></li>
+    <li><a href="settings.html" class="nav-item"><i class="bi bi-gear" aria-hidden="true"></i> Settings</a></li>
+    <li><a href="help.html" class="nav-item"><i class="bi bi-question-circle" aria-hidden="true"></i> Help</a></li>
+    <li><a href="#" class="nav-item" data-logout-btn><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Sign out</a></li>
   </ul>
-  <div class="sidebar-promo">
-    <h4>☁️ AWS Status</h4>
-    <p>Elastic Beanstalk &amp; RDS PostgreSQL running normally.</p>
-    <a href="https://console.aws.amazon.com" target="_blank" class="btn-promo">Open AWS Console</a>
-  </div>
 </aside>
 
 <!-- ========= MAIN ========= -->
 <div class="main-wrapper">
   <header class="topbar">
     <div class="topbar-search">
-      <i class="fa-solid fa-magnifying-glass"></i>
-      <input type="text" placeholder="Search equipment…" />
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input type="text" placeholder="Search equipment..." aria-label="Search equipment" />
     </div>
     <div class="topbar-spacer"></div>
     <div class="topbar-actions">
-      <button class="topbar-icon-btn" title="Sign out" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i></button>
+      <button type="button" class="topbar-icon-btn" title="Sign out" aria-label="Sign out" data-logout-btn><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button>
       <div class="topbar-user">
         <div class="avatar" id="nav-avatar">A</div>
         <div class="user-info">
-          <div class="user-name" id="nav-username">…</div>
-          <div class="user-role" id="nav-userrole">…</div>
+          <div class="user-name" id="nav-username">...</div>
+          <div class="user-role" id="nav-userrole">...</div>
         </div>
       </div>
     </div>
   </header>
 
   <main class="page-content">
-
     <div class="page-header">
       <div class="page-header-left">
         <h1>Edit Equipment</h1>
-        <p id="page-subtitle">Loading equipment information…</p>
+        <p id="page-subtitle">Loading equipment information...</p>
       </div>
       <div class="page-header-actions">
-        <a href="equipment-list.html" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Back to List</a>
+        <a href="equipment-list.html" class="btn btn-outline"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to List</a>
       </div>
     </div>
 
     <div id="alert-area"></div>
 
     <div id="access-denied" class="alert alert-danger" style="display:none;">
-      <i class="fa-solid fa-ban"></i> Access denied: insufficient permissions. Only an administrator can edit equipment details.
+      <i class="bi bi-slash-circle" aria-hidden="true"></i>
+      <span>Access denied: insufficient permissions. Only an administrator can edit equipment details.</span>
     </div>
 
-    <div style="font-size:.8rem;color:var(--text-light);margin-bottom:20px;">
-      <a href="dashboard.html" style="color:var(--purple-600);">Dashboard</a>
-      <span style="margin:0 8px;">›</span>
-      <a href="equipment-list.html" style="color:var(--purple-600);">Equipment</a>
-      <span style="margin:0 8px;">›</span>
+    <nav class="breadcrumb-bar" aria-label="Breadcrumb">
+      <a href="dashboard.html">Dashboard</a>
+      <span>/</span>
+      <a href="equipment-list.html">Equipment</a>
+      <span>/</span>
       <span id="breadcrumb-name">Edit</span>
-    </div>
+    </nav>
 
-    <div id="loading" style="text-align:center;padding:60px;color:var(--text-light);">
-      <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
-      <p style="margin-top:12px;">Loading equipment data…</p>
+    <div id="loading" class="loading-state">
+      <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+      <p>Loading equipment data...</p>
     </div>
 
     <form id="edit-form" style="display:none;" novalidate>
       <div class="form-card">
         <div class="form-card-header">
-          <h2><i class="fa-solid fa-pen" style="margin-right:8px;"></i>Edit Equipment — <span id="form-title">…</span></h2>
-          <p>Modify the fields below and save to update Amazon RDS PostgreSQL.</p>
+          <h2><i class="bi bi-pencil" style="color:var(--primary);margin-right:8px;" aria-hidden="true"></i>Edit Equipment — <span id="form-title">...</span></h2>
+          <p>Update the fields below and save your changes.</p>
         </div>
 
         <div class="form-card-body">
-
-          <div style="background:var(--purple-50);border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:16px 20px;margin-bottom:24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-            <i class="fa-solid fa-bolt" style="color:var(--purple-600);font-size:1.1rem;"></i>
-            <div style="flex:1;">
-              <div style="font-size:.82rem;font-weight:700;color:var(--text-dark);">Quick Status Change</div>
-              <div style="font-size:.75rem;color:var(--text-light);">Update status immediately without changing other fields.</div>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-sm" style="background:#dcfce7;color:#16a34a;border:1px solid #bbf7d0;" onclick="quickStatus('Available')">✅ Available</button>
-              <button type="button" class="btn btn-sm" style="background:#dbeafe;color:#2563eb;border:1px solid #bfdbfe;" onclick="quickStatus('In Use')">🔵 In Use</button>
-              <button type="button" class="btn btn-sm" style="background:#fef9c3;color:#ca8a04;border:1px solid #fef08a;" onclick="quickStatus('Under Maintenance')">🟡 Maintenance</button>
-              <button type="button" class="btn btn-sm" style="background:#fee2e2;color:#dc2626;border:1px solid #fecaca;" onclick="quickStatus('Out of Service')">🔴 Out of Service</button>
-            </div>
-          </div>
-
-          <div style="font-size:.8rem;font-weight:700;color:var(--purple-700);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--purple-100);">
-            <i class="fa-solid fa-circle-info"></i> Basic Information
+          <div class="form-section-title">
+            <i class="bi bi-info-circle" aria-hidden="true"></i> Basic Information
           </div>
 
           <div class="form-grid" style="margin-bottom:24px;">
             <div class="form-group">
-              <label class="form-label">Equipment Name <span>*</span></label>
+              <label class="form-label" for="f-name">Name <span>*</span></label>
               <input type="text" class="form-control" name="name" id="f-name" required />
+              <div class="field-error" id="err-name">Equipment name is required.</div>
             </div>
+
             <div class="form-group">
-              <label class="form-label">Category <span>*</span></label>
+              <label class="form-label" for="f-category">Category <span>*</span></label>
               <select class="form-control" name="category" id="f-category" required>
-                <option>Computer</option>
-                <option>Monitor</option>
-                <option>Printer</option>
-                <option>Projector</option>
-                <option>Scanner</option>
-                <option>Other</option>
+                <option value="Computer">Computer</option>
+                <option value="Monitor">Monitor</option>
+                <option value="Printer">Printer</option>
+                <option value="Projector">Projector</option>
+                <option value="Scanner">Scanner</option>
+                <option value="Other">Other</option>
               </select>
+              <div class="field-error" id="err-category">Please select a category.</div>
             </div>
+
             <div class="form-group">
-              <label class="form-label">Serial Number <span>*</span></label>
+              <label class="form-label" for="f-serial">Serial Number <span>*</span></label>
               <input type="text" class="form-control" name="serial_number" id="f-serial" required />
+              <div class="field-error" id="err-serial">Serial number is required.</div>
             </div>
+
             <div class="form-group">
-              <label class="form-label">Status <span>*</span></label>
+              <label class="form-label" for="f-status">Status <span>*</span></label>
               <select class="form-control" name="status" id="f-status" required>
-                <option value="Available">✅ Available</option>
-                <option value="In Use">🔵 In Use</option>
-                <option value="Under Maintenance">🟡 Under Maintenance</option>
-                <option value="Out of Service">🔴 Out of Service</option>
+                <option value="Available">Available</option>
+                <option value="In Use">In Use</option>
+                <option value="Under Maintenance">Under Maintenance</option>
+                <option value="Out of Service">Out of Service</option>
               </select>
             </div>
+
             <div class="form-group full">
-              <label class="form-label">Description</label>
+              <label class="form-label" for="f-desc">Description</label>
               <textarea class="form-control" name="description" id="f-desc"></textarea>
             </div>
           </div>
 
-          <div style="font-size:.8rem;font-weight:700;color:var(--purple-700);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--purple-100);">
-            <i class="fa-solid fa-location-dot"></i> Location &amp; Dates
+          <div class="form-section-title">
+            <i class="bi bi-geo-alt" aria-hidden="true"></i> Location &amp; Purchase Date
           </div>
 
           <div class="form-grid">
             <div class="form-group">
-              <label class="form-label">Laboratory Location</label>
+              <label class="form-label" for="f-location">Location</label>
               <input type="text" class="form-control" name="location" id="f-location" />
             </div>
+
             <div class="form-group">
-              <label class="form-label">Purchase Date</label>
+              <label class="form-label" for="f-date">Purchase Date</label>
               <input type="date" class="form-control" name="purchase_date" id="f-date" />
             </div>
           </div>
-
         </div>
 
         <div class="form-card-footer">
-          <a href="equipment-list.html" class="btn btn-outline"><i class="fa-solid fa-xmark"></i> Cancel</a>
+          <a href="equipment-list.html" class="btn btn-outline">
+            <i class="bi bi-x-lg" aria-hidden="true"></i> Cancel
+          </a>
           <button type="submit" class="btn btn-primary" id="submit-btn">
-            <i class="fa-solid fa-floppy-disk"></i> Save Changes
+            <i class="bi bi-check-lg" aria-hidden="true"></i> Save
           </button>
         </div>
       </div>
     </form>
-
   </main>
 </div>
 
@@ -182,6 +229,44 @@
 <script>
   const params = new URLSearchParams(location.search);
   const equipId = params.get('id');
+
+  function setFieldError(inputId, errId, message) {
+    const input = document.getElementById(inputId);
+    const err = document.getElementById(errId);
+    if (!input || !err) return;
+    if (message) {
+      input.classList.add('is-invalid');
+      err.textContent = message;
+      err.classList.add('visible');
+    } else {
+      input.classList.remove('is-invalid');
+      err.classList.remove('visible');
+    }
+  }
+
+  function clearValidation() {
+    setFieldError('f-name', 'err-name', '');
+    setFieldError('f-category', 'err-category', '');
+    setFieldError('f-serial', 'err-serial', '');
+  }
+
+  ['f-name', 'f-category', 'f-serial'].forEach((id) => {
+    const errMap = {
+      'f-name': 'err-name',
+      'f-category': 'err-category',
+      'f-serial': 'err-serial',
+    };
+    document.getElementById(id).addEventListener('input', () => setFieldError(id, errMap[id], ''));
+    document.getElementById(id).addEventListener('change', () => setFieldError(id, errMap[id], ''));
+  });
+
+  function setSubmitting(isSubmitting) {
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = isSubmitting;
+    btn.innerHTML = isSubmitting
+      ? '<i class="bi bi-arrow-repeat" aria-hidden="true"></i> Saving...'
+      : '<i class="bi bi-check-lg" aria-hidden="true"></i> Save';
+  }
 
   async function init() {
     const user = await requireLogin();
@@ -194,7 +279,8 @@
     }
 
     if (!equipId) {
-      document.getElementById('loading').innerHTML = `<div class="alert alert-danger"><i class="fa-solid fa-triangle-exclamation"></i> No equipment ID provided. <a href="equipment-list.html">Go back</a></div>`;
+      document.getElementById('loading').innerHTML =
+        `<div class="alert alert-danger"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> <span>No equipment ID provided. <a href="equipment-list.html" style="color:inherit;text-decoration:underline;">Go back</a></span></div>`;
       return;
     }
 
@@ -224,32 +310,14 @@
       if (window.revealVisibleCards) window.revealVisibleCards();
     } catch (_) {
       document.getElementById('loading').innerHTML =
-        `<div class="alert alert-danger"><i class="fa-solid fa-triangle-exclamation"></i> Equipment not found. <a href="equipment-list.html">Go back</a></div>`;
+        `<div class="alert alert-danger"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> <span>Equipment not found. <a href="equipment-list.html" style="color:inherit;text-decoration:underline;">Go back</a></span></div>`;
     }
   }
 
-  async function quickStatus(status) {
-    try {
-      const r = await api(`/api/equipment/${encodeURIComponent(equipId)}`, {
-        method: 'PUT',
-        body: JSON.stringify({ status }),
-      });
-      if (r && r.ok) {
-        document.getElementById('f-status').value = status;
-        showAlert(`Status updated to "${status}" in Amazon RDS PostgreSQL.`, 'success');
-      } else if (r) {
-        showAlert('Could not update status.', 'danger');
-      }
-    } catch (_) {
-      showAlert('Could not reach API.', 'danger');
-    }
-  }
-
-  document.getElementById('edit-form').addEventListener('submit', async e => {
+  document.getElementById('edit-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const btn = document.getElementById('submit-btn');
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving…';
+    clearValidation();
+    document.getElementById('alert-area').innerHTML = '';
 
     const payload = {
       name:          document.getElementById('f-name').value.trim(),
@@ -261,14 +329,40 @@
       purchase_date: document.getElementById('f-date').value            || null,
     };
 
+    let hasError = false;
+    if (!payload.name) {
+      setFieldError('f-name', 'err-name', 'Equipment name is required.');
+      hasError = true;
+    }
+    if (!payload.category) {
+      setFieldError('f-category', 'err-category', 'Please select a category.');
+      hasError = true;
+    }
+    if (!payload.serial_number) {
+      setFieldError('f-serial', 'err-serial', 'Serial number is required.');
+      hasError = true;
+    }
+
+    if (hasError) {
+      showAlert('Please fix the highlighted fields before saving.', 'danger');
+      return;
+    }
+
+    setSubmitting(true);
+
     try {
       const r = await api(`/api/equipment/${encodeURIComponent(equipId)}`, {
         method: 'PUT',
         body: JSON.stringify(payload),
       });
       if (r && r.ok) {
-        showAlert('Equipment updated successfully in Amazon RDS PostgreSQL!', 'success');
-        setTimeout(() => window.location.href = `equipment-detail.html?id=${encodeURIComponent(equipId)}`, 1500);
+        showAlert('Equipment updated successfully.', 'success');
+        setTimeout(() => { window.location.href = `equipment-detail.html?id=${encodeURIComponent(equipId)}`; }, 1400);
+      } else if (r && r.status === 409) {
+        const err = await r.json().catch(() => ({}));
+        const msg = err.detail || 'A piece of equipment with this serial number already exists.';
+        setFieldError('f-serial', 'err-serial', msg);
+        showAlert(msg, 'danger');
       } else if (r) {
         const err = await r.json().catch(() => ({}));
         showAlert(`Error: ${err.detail || 'Update failed.'}`, 'danger');
@@ -277,8 +371,7 @@
       showAlert('Could not reach API.', 'danger');
     }
 
-    btn.disabled = false;
-    btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save Changes';
+    setSubmitting(false);
   });
 
   function showAlert(msg, type) {
@@ -287,7 +380,8 @@
     const box = document.createElement('div');
     box.className = `alert alert-${type}`;
     const ic = document.createElement('i');
-    ic.className = `fa-solid fa-circle-${type === 'success' ? 'check' : 'exclamation'}`;
+    ic.className = `bi ${type === 'success' ? 'bi-check-circle' : 'bi-exclamation-circle'}`;
+    ic.setAttribute('aria-hidden', 'true');
     const sp = document.createElement('span');
     sp.textContent = msg;
     box.append(ic, sp);
