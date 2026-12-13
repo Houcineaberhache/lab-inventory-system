@@ -87,7 +87,7 @@
   </header>
 
   <main class="page-content">
-    <div class="page-header">
+    <div class="page-header" id="users-page-header" style="display:none;">
       <div class="page-header-left">
         <h1>Gestion des utilisateurs</h1>
         <p>Créer, consulter, désactiver ou réactiver les comptes du laboratoire.</p>
@@ -99,8 +99,9 @@
 
     <div id="alert-area"></div>
 
-    <div id="access-denied" class="alert alert-danger" style="display:none;">
-      <i class="fa-solid fa-ban"></i> Accès refusé : cette page est réservée aux administrateurs.
+    <div id="access-denied" class="alert alert-danger" style="display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <span><i class="fa-solid fa-ban"></i> Accès refusé : cette page est réservée aux administrateurs.</span>
+      <a href="dashboard.html" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
     </div>
 
     <div id="users-workspace" class="users-layout" style="display:none;">
@@ -385,11 +386,11 @@
     try {
       currentUser = await requireLogin();
     } catch (_) {
-      showAlert("Impossible de joindre l'API (/api/auth/me). Lancez le backend FastAPI et ouvrez http://127.0.0.1:8000/users.html", 'warning');
+      showAlert("Impossible de joindre l'API (/api/auth/me). Lancez le backend FastAPI et ouvrez /app/users.html", 'warning');
       return;
     }
     if (!currentUser) {
-      showAlert("Session non vérifiée ou backend FastAPI non démarré (ouvrez http://127.0.0.1:8000/login.html).", 'warning');
+      showAlert("Session non vérifiée ou backend FastAPI non démarré (ouvrez /app/login.html).", 'warning');
       return;
     }
 
@@ -398,6 +399,7 @@
       return;
     }
 
+    document.getElementById('users-page-header').style.display = '';
     document.getElementById('users-workspace').style.display = 'grid';
     if (window.revealVisibleCards) window.revealVisibleCards();
     await loadUsers();

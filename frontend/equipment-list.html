@@ -430,6 +430,11 @@
     setTimeout(() => { a.innerHTML = ''; }, 4000);
   }
 
+  const initialQuery = new URLSearchParams(location.search).get('q');
+  if (initialQuery) {
+    document.getElementById('search-input').value = initialQuery;
+  }
+
   loadEquipment();
 </script>
 <script src="animations.js"></script>
