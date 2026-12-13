@@ -20,11 +20,11 @@ cd backend
 python -m venv venv && venv\Scripts\activate        # Linux/Mac: source venv/bin/activate
 pip install -r requirements-dev.txt
 copy .env.example .env                               # Linux/Mac: cp
-python seed_local.py                                 # demo data in local SQLite
+python seed_local.py                                 # prompts for passwords (or set SEED_ADMIN_PASSWORD / SEED_EMPLOYEE_PASSWORD, min 8 chars)
 uvicorn main:app --reload --port 8001                # http://127.0.0.1:8001/docs
 pytest
 ```
-Local demo logins: `admin / Admin#12345`, `employee / Employee#123`.
+Local demo logins: `admin` and `employee` (passwords set via `SEED_ADMIN_PASSWORD` / `SEED_EMPLOYEE_PASSWORD` or prompted by `seed_local.py`, min. 8 characters).
 
 ## Against RDS
 In `.env` remove `DATABASE_URL` and `AUTO_CREATE_TABLES`; set `DB_HOST DB_PORT DB_NAME DB_USER DB_PASSWORD SECRET_KEY`
