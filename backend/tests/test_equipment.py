@@ -64,6 +64,21 @@ def test_stats_uses_frontend_field_names(employee):
     assert s["total_equipment"] == 2 and s["under_maintenance"] == 0   # long names kept
 
 
+def test_stats_by_category_and_location(admin):
+    s = admin.get("/api/equipment/stats").json()
+    assert s["by_category"] == {"Computer": 1, "Monitor": 1}
+    assert s["by_location"] == {"Unknown": 2}
+
+    assert admin.post("/api/equipment", json=NEW).status_code == 201
+    assert admin.post("/api/equipment", json={
+        "name": "Canon Scanner", "category": "Scanner", "serial_number": "SC001", "location": ""
+    }).status_code == 201
+
+    s2 = admin.get("/api/equipment/stats").json()
+    assert s2["by_category"] == {"Computer": 1, "Monitor": 1, "Projector": 1, "Scanner": 1}
+    assert s2["by_location"] == {"Unknown": 3, "Lab B": 1}
+
+
 def test_put_status_only_employee_allowed(employee):
     """Frontend quick-status button: PUT {"status": ...}."""
     r = employee.put("/api/equipment/1", json={"status": "Out of Service"})
