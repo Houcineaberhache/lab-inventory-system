@@ -254,6 +254,7 @@
     initSidebarMobile();
     initActiveNavHighlight();
     initScrollTopBtn();
+    initTopbarSearch();
   });
 
   /* ───────────────────────────────────────────
@@ -403,7 +404,12 @@
     const toast = document.createElement('div');
     toast.className = 'anim-toast';
     toast.style.borderLeftColor = colors[type] || colors.info;
-    toast.innerHTML = `<i class="${icons[type] || icons.info}" style="color:${colors[type] || colors.info}"></i> ${message}`;
+    const icon = document.createElement('i');
+    icon.className = icons[type] || icons.info;
+    icon.style.color = colors[type] || colors.info;
+    const text = document.createElement('span');
+    text.textContent = message;
+    toast.append(icon, text);
     container.appendChild(toast);
 
     // Auto-dismiss
@@ -545,5 +551,20 @@
       });
     });
   });
+
+  /* ───────────────────────────────────────────
+     13. TOPBAR SEARCH — redirect to equipment-list.html?q=...
+  ─────────────────────────────────────────── */
+  function initTopbarSearch() {
+    document.querySelectorAll('.topbar-search input').forEach((input) => {
+      if (input.id === 'top-search' || input.id === 'user-search') return;
+      input.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        const q = input.value.trim();
+        window.location.href = `equipment-list.html?q=${encodeURIComponent(q)}`;
+      });
+    });
+  }
 
 })();

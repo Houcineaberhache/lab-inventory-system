@@ -275,11 +275,11 @@
     try {
       user = await requireLogin();
     } catch (_) {
-      showAlert("Impossible de joindre l'API (/api/auth/me). Lancez le backend FastAPI et ouvrez http://127.0.0.1:8000/add-equipment.html", 'warning');
+      showAlert("Impossible de joindre l'API (/api/auth/me). Lancez le backend FastAPI et ouvrez /app/add-equipment.html", 'warning');
       return;
     }
     if (!user) {
-      showAlert("Session non vérifiée ou backend FastAPI non démarré (ouvrez http://127.0.0.1:8000/login.html).", 'warning');
+      showAlert("Session non vérifiée ou backend FastAPI non démarré (ouvrez /app/login.html).", 'warning');
       return;
     }
     if (user.role !== 'admin') {
