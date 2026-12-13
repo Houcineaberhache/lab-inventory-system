@@ -27,8 +27,8 @@
 
   <p class="nav-section-label">General</p>
   <ul>
-    <li><a href="#" class="nav-item"><i class="fa-solid fa-gear"></i> Settings</a></li>
-    <li><a href="#" class="nav-item"><i class="fa-solid fa-circle-question"></i> Help</a></li>
+    <li><a href="settings.html" class="nav-item"><i class="fa-solid fa-gear"></i> Settings</a></li>
+    <li><a href="help.html" class="nav-item"><i class="fa-solid fa-circle-question"></i> Help</a></li>
     <li><a href="#" class="nav-item" data-logout-btn><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</a></li>
   </ul>
 
@@ -345,6 +345,15 @@
     });
   }
 
+  function setStatText(id, value) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const next = String(value ?? '—');
+    if (el.textContent !== next) {
+      el.textContent = next;
+    }
+  }
+
   async function loadDashboard() {
     currentUser = await requireLogin();
     if (!currentUser) return;
@@ -353,10 +362,10 @@
       const r1 = await api('/api/equipment/stats');
       if (r1 && r1.ok) {
         const stats = await r1.json();
-        document.getElementById('stat-total').textContent       = stats.total       ?? '—';
-        document.getElementById('stat-available').textContent   = stats.available   ?? '—';
-        document.getElementById('stat-inuse').textContent       = stats.in_use      ?? '—';
-        document.getElementById('stat-maintenance').textContent = stats.maintenance ?? '—';
+        setStatText('stat-total',       stats.total);
+        setStatText('stat-available',   stats.available);
+        setStatText('stat-inuse',       stats.in_use);
+        setStatText('stat-maintenance', stats.maintenance);
         document.getElementById('nav-equip-count').textContent  = stats.total       ?? '—';
 
         document.getElementById('chart-available').textContent    = stats.available      ?? '—';

@@ -367,7 +367,7 @@ input, select, textarea { font-family: inherit; outline: none; }
 }
 
 .stat-card-label { font-size: .78rem; font-weight: 600; opacity: .8; text-transform: uppercase; letter-spacing: .06em; }
-.stat-card-value { font-size: 2.4rem; font-weight: 800; line-height: 1; }
+.stat-card-value { font-size: 2.4rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; display: inline-block; min-width: 3ch; }
 .stat-card-sub   { font-size: .72rem; opacity: .7; margin-top: 2px; }
 .stat-card-arrow {
   position: absolute;
