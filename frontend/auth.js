@@ -26,9 +26,9 @@ async function api(url, options = {}) {
 
   if (res.status === 403) {
     if (typeof window.labToast === 'function') {
-      window.labToast('Accès refusé : droits insuffisants.', 'danger');
+      window.labToast('Access denied: insufficient permissions.', 'danger');
     } else {
-      alert('Accès refusé : droits insuffisants.');
+      alert('Access denied: insufficient permissions.');
     }
     return null;
   }
@@ -63,8 +63,8 @@ function applyAuthUI(user) {
   const roleEl = document.getElementById('nav-userrole') || document.querySelector('.topbar-user .user-role');
   const avatarEl = document.getElementById('nav-avatar') || document.querySelector('.topbar-user .avatar');
 
-  if (nameEl) nameEl.textContent = user.username || 'Utilisateur';
-  if (roleEl) roleEl.textContent = user.role === 'admin' ? 'Administrateur' : 'Employé';
+  if (nameEl) nameEl.textContent = user.username || 'User';
+  if (roleEl) roleEl.textContent = user.role === 'admin' ? 'Administrator' : 'Employee';
   if (avatarEl && user.username) {
     avatarEl.textContent = user.username.charAt(0).toUpperCase();
   }
